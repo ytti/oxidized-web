@@ -86,7 +86,7 @@ describe Oxidized::API::WebApp do
 
       get '/node/version?node_full=mygroup/sw12'
       _(last_response.status).must_equal 404
-      _(last_response.body).must_equal 'Node not found: sw12'
+      _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
 
     it 'returns 404 with a JSON error message when the node is not found' do
@@ -178,7 +178,7 @@ describe Oxidized::API::WebApp do
 
       get '/node/version/view?node=sw12&oid=c8aa93cab5&epoch=1738781340&num=2'
       _(last_response.status).must_equal 404
-      _(last_response.body).must_equal 'Node not found: sw12'
+      _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
   end
 
@@ -290,7 +290,7 @@ describe Oxidized::API::WebApp do
 
       get '/node/version/diffs?node=sw12&oid=C006&epoch=1738781340&num=2'
       _(last_response.status).must_equal 404
-      _(last_response.body).must_equal 'Node not found: sw12'
+      _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
   end
 end

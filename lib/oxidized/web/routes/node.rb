@@ -15,7 +15,7 @@ module Oxidized
             begin
               @data = nodes.fetch node, group
             rescue NodeNotFound
-              halt_node_not_found node
+              halt_node_not_found node, :text
             end
             out :text
           end

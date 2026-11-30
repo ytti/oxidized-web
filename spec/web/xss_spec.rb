@@ -15,10 +15,23 @@ describe Oxidized::API::WebApp do
   end
 
   describe 'reflected XSS prevention' do
-    # Attack scenarios basing on the node name are highly hypothetical. The node
-    # name is used to look up the node in Oxidized before the view is rendered,
-    # so a non-existing node raises NodeNotFound and the payload is never
-    # displayed.
+    # A non-existing node name from the URL is displayed on the 404 page.
+    it 'escapes node name on the node not found page' do
+      # Use a payload without '/' so it matches /node/show/:node
+      malicious = '<img src=x onerror=alert(1)>'
+      @nodes.expects(:show).with(malicious).raises(Oxidized::NodeNotFound, 'not found')
+
+      get "/node/show/#{ERB::Util.url_encode(malicious)}"
+
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_include('Node not found: &lt;img src=x onerror=alert(1)&gt;')
+      _(last_response.body).wont_include('<img src=x onerror=alert(1)>')
+    end
+
+    # The following attack scenarios basing on the node name are highly
+    # hypothetical. The node name is used to look up the node in Oxidized
+    # before the view is rendered, so a non-existing node raises NodeNotFound
+    # and the payload is only displayed on the escaped 404 page.
     # Exploiting this would require the ability to manipulate the node names in
     # Oxidized itself (i.e. control over the node source/backend). These tests
     # mock the data layer to reach the rendering path and verify escaping.

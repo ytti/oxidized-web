@@ -21,9 +21,9 @@ module Oxidized
           end
         end
 
-        def halt_node_not_found(node)
+        def halt_node_not_found(node, template = :not_found)
           @data = "Node not found: #{node}"
-          halt 404, out(:text)
+          halt 404, out(template)
         end
 
         # checks if param ends with .json

@@ -61,8 +61,8 @@ describe Oxidized::API::WebApp do
 
       get '/node/show/sw12'
       _(last_response.status).must_equal 404
-      _(last_response.content_type).must_match %r{^text/plain}
-      _(last_response.body).must_equal 'Node not found: sw12'
+      _(last_response.content_type).must_match %r{^text/html}
+      _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
 
     it 'returns 404 with a JSON error message when the node is not found' do
@@ -91,7 +91,7 @@ describe Oxidized::API::WebApp do
 
       get '/node/next/sw12'
       _(last_response.status).must_equal 404
-      _(last_response.body).must_equal 'Node not found: sw12'
+      _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
 
     it 'returns 404 with a JSON error message when the node is not found with put' do
