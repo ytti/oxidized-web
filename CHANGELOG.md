@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Show a colored status box for the statuses `fail` (red) and `timelimit` (orange) in the node list, which had no style. The stats page shows the status of the last failure instead of always `no_connection`, and `never` for nodes that did not run yet (@robertcheramy)
 - `/node/show`, `/node/next`, `/node/fetch` and `/node/version` (including `view` and `diffs`) return 404 with the message `Node not found: <node>` for an unknown node. Fixes: #485 (@robertcheramy)
 - Show the node status in the node list and on the stats page as an icon with a distinct shape per status instead of a colored square, so that it is readable with color vision deficiencies. Fixes: #446 (@robertcheramy)
+- Fix `ArgumentError: U_STRING_NOT_TERMINATED_WARNING` when converting empty text to UTF-8, e.g. on a diff between a version and itself or an empty configuration (@robertcheramy)
 
 
 ## [0.18.1 – 2026-01-19]
