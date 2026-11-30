@@ -58,11 +58,11 @@ module Oxidized
             group = nil
             group = @info[:group] if @info[:group] != ''
             begin
-              @oids_dates = nodes.version node, group
+              @versions = nodes.version node, group
             rescue NodeNotFound
               halt_node_not_found node
             end
-            @base = diff_base_version @oids_dates, @info[:oid], params[:oid2]
+            @base = diff_base_version @versions, @info[:oid], params[:oid2]
             # Without oid2, oxidized diffs against the previous version itself
             if params[:oid2].nil?
               @data = nodes.get_diff node, group, @info[:oid], nil

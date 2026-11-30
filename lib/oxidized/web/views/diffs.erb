@@ -29,9 +29,9 @@
     <form action="<%= url_for("/node/version/diffs?#{params}") %>" method="post" role="form">
       <div class="form-group">
         <select class="form-select" id="oid2" name="oid2">
-          <% @oids_dates.each_with_index do |x, i| %>
+          <% @versions.each_with_index do |x, i| %>
             <% selected = @base && x[:oid] == @base[:oid] %>
-            <option value="<%= x[:oid] %>"<%= ' selected' if selected %>>Version <%= @oids_dates.count - i %> (<%= time_from_now x[:time] %>)</option>
+            <option value="<%= x[:oid] %>"<%= ' selected' if selected %>>Version <%= @versions.count - i %> (<%= time_from_now x[:time] %>)</option>
           <% end %>
         </select>
       </div>
