@@ -64,6 +64,11 @@ module Oxidized
         settings.nodes
       end
 
+      def halt_node_not_found(node)
+        @data = "Node not found: #{node}"
+        halt 404, out(:text)
+      end
+
       # checks if param ends with .json
       # if so, returns param without ".json" and true
       # if not, returns param and false

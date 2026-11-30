@@ -14,8 +14,8 @@ module Oxidized
             group = nil if group.empty?
             begin
               @data = nodes.fetch node, group
-            rescue NodeNotFound => e
-              @data = e.message
+            rescue NodeNotFound
+              halt_node_not_found node
             end
             out :text
           end
@@ -26,7 +26,11 @@ module Oxidized
           # if not, it redirects to /nodes
           app.get '/node/next/?*?/:node' do
             node, @json = route_parse :node
-            nodes.next node
+            begin
+              nodes.next node
+            rescue NodeNotFound
+              halt_node_not_found node
+            end
             redirect url_for('/nodes') unless @json
             @data = 'ok'
             out
@@ -36,7 +40,11 @@ module Oxidized
           app.put '/node/next/?*?/:node' do
             node, @json = route_parse :node
             opt = JSON.parse request.body.read
-            nodes.next node, opt
+            begin
+              nodes.next node, opt
+            rescue NodeNotFound
+              halt_node_not_found node
+            end
             redirect url_for('/nodes') unless @json
             @data = 'ok'
             out
@@ -44,7 +52,11 @@ module Oxidized
 
           app.get '/node/show/:node' do
             node, @json = route_parse :node
-            @data = filter_node_vars(nodes.show(node))
+            begin
+              @data = filter_node_vars(nodes.show(node))
+            rescue NodeNotFound
+              halt_node_not_found node
+            end
             out :node
           end
         end

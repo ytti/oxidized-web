@@ -80,6 +80,23 @@ describe Oxidized::API::WebApp do
       get '/node/version'
       _(last_response.ok?).must_equal true
     end
+
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:version).with('sw12', 'mygroup').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/version?node_full=mygroup/sw12'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal 'Node not found: sw12'
+    end
+
+    it 'returns 404 with a JSON error message when the node is not found' do
+      @nodes.expects(:version).with('sw12', nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/version.json?node_full=sw12'
+      _(last_response.status).must_equal 404
+      _(last_response.content_type).must_match %r{^application/json}
+      _(last_response.body).must_equal '["Node not found: sw12"]'
+    end
   end
 
   describe 'get /node/version/view.?:format?' do
@@ -154,6 +171,14 @@ describe Oxidized::API::WebApp do
       get '/node/version/view?node=sw5&oid=c8aa93cab5&epoch=1738781340&num=2'
       _(last_response.ok?).must_equal true
       _(last_response.body.include?('Old configuration of sw5')).must_equal true
+    end
+
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:get_version).with('sw12', nil, 'c8aa93cab5').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/version/view?node=sw12&oid=c8aa93cab5&epoch=1738781340&num=2'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal 'Node not found: sw12'
     end
   end
 
@@ -257,6 +282,15 @@ describe Oxidized::API::WebApp do
 
       get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=2'
       _(last_response.ok?).must_equal true
+    end
+
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:version).with('sw12', nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+      @nodes.expects(:get_diff).never
+
+      get '/node/version/diffs?node=sw12&oid=C006&epoch=1738781340&num=2'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal 'Node not found: sw12'
     end
   end
 end

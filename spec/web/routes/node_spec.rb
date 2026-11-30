@@ -37,12 +37,41 @@ describe Oxidized::API::WebApp do
       _(last_response.body).must_equal 'Configuration of sw42'
     end
 
-    it 'displays an error when the node is not found' do
-      @nodes.expects(:fetch).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:fetch).with('sw12', nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
 
       get '/node/fetch/sw12'
-      _(last_response.ok?).must_equal true
-      _(last_response.body).must_equal 'unable to find \'sw12\''
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal 'Node not found: sw12'
+    end
+
+    it 'returns 404 with a JSON error message when the node is not found' do
+      @nodes.expects(:fetch).with('sw12', nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/fetch/sw12.json'
+      _(last_response.status).must_equal 404
+      _(last_response.content_type).must_match %r{^application/json}
+      _(last_response.body).must_equal '["Node not found: sw12"]'
+    end
+  end
+
+  describe '/node/show/' do
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:show).with('sw12').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/show/sw12'
+      _(last_response.status).must_equal 404
+      _(last_response.content_type).must_match %r{^text/plain}
+      _(last_response.body).must_equal 'Node not found: sw12'
+    end
+
+    it 'returns 404 with a JSON error message when the node is not found' do
+      @nodes.expects(:show).with('sw12').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/show/sw12.json'
+      _(last_response.status).must_equal 404
+      _(last_response.content_type).must_match %r{^application/json}
+      _(last_response.body).must_equal '["Node not found: sw12"]'
     end
   end
 
@@ -55,6 +84,24 @@ describe Oxidized::API::WebApp do
 
       _(last_response.redirect?).must_equal true
       _(last_response.location).must_equal 'http://example.org/nodes'
+    end
+
+    it 'returns 404 with an error message when the node is not found' do
+      @nodes.expects(:next).with('sw12').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      get '/node/next/sw12'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal 'Node not found: sw12'
+    end
+
+    it 'returns 404 with a JSON error message when the node is not found with put' do
+      data = { 'user' => 'me' }
+      @nodes.expects(:next).with('sw12', data).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+
+      put '/node/next/sw12.json', data.to_json, "CONTENT_TYPE" => "application/json"
+      _(last_response.status).must_equal 404
+      _(last_response.content_type).must_match %r{^application/json}
+      _(last_response.body).must_equal '["Node not found: sw12"]'
     end
 
     it 'returns ok when requiring json' do
