@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - URL-encode node names, groups and models in links and redirects, so that names with characters like `#`, `&`, `+`, `%`, `?` or spaces work (@robertcheramy)
 - Stats page: compute the average run time over the runs kept in the history instead of dividing by the count of all runs, count all failure types (not only `no_connection`) for the last failure and the average, and show a failure rate of 0% instead of NaN for nodes that did not run yet (@robertcheramy)
 - Show a colored status box for the statuses `fail` (red) and `timelimit` (orange) in the node list, which had no style. The stats page shows the status of the last failure instead of always `no_connection`, and `never` for nodes that did not run yet (@robertcheramy)
+- `/node/show`, `/node/next`, `/node/fetch` and `/node/version` (including `view` and `diffs`) return 404 with the message `Node not found: <node>` for an unknown node. Fixes: #485 (@robertcheramy)
 
 
 ## [0.18.1 – 2026-01-19]

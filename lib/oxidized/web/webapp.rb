@@ -6,6 +6,7 @@ module Oxidized
     require 'oxidized/web/version'
     require 'oxidized/web/helpers/conf_search'
     require 'oxidized/web/helpers/formatting'
+    require 'oxidized/web/helpers/output'
     require 'oxidized/web/helpers/stats'
     require 'oxidized/web/helpers/url'
     require 'oxidized/web/routes/nodes'
@@ -13,8 +14,8 @@ module Oxidized
     require 'oxidized/web/routes/node_version'
 
     class WebApp < Sinatra::Base
-      helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::Stats,
-              Helpers::Url
+      helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::Output,
+              Helpers::Stats, Helpers::Url
       set :public_folder, proc { File.join(root, 'public') }
       # <%= escapes HTML, <%== outputs it unescaped
       set :erb, { escape_html: true }
@@ -44,41 +45,8 @@ module Oxidized
 
       private
 
-      def out(template = :text)
-        if @json || (params[:format] == 'json')
-          content_type :json
-          if @data.is_a?(String)
-            JSON.generate(@data.lines)
-          else
-            JSON.generate(@data)
-          end
-        elsif (template == :text) || (params[:format] == 'text')
-          content_type :text
-          @data
-        else
-          erb template, layout: true
-        end
-      end
-
       def nodes
         settings.nodes
-      end
-
-      # checks if param ends with .json
-      # if so, returns param without ".json" and true
-      # if not, returns param and false
-      def route_parse(param)
-        json = false
-        e = if param.respond_to?(:to_str)
-              param.split '.'
-            else
-              params[param].to_s.split '.'
-            end
-        if e.last == 'json'
-          e.pop
-          json = true
-        end
-        [e.join('.'), json]
       end
 
       def filter_node_vars(serialized_node)

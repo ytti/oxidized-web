@@ -15,10 +15,13 @@ module Oxidized
               node_full = node_full.rpartition("/")
               @group = node_full[0]
               @node = node_full[2]
-              @data = nodes.version @node, @group
             else
               @node = node_full
-              @data = nodes.version @node, nil
+            end
+            begin
+              @data = nodes.version @node, @group
+            rescue NodeNotFound
+              halt_node_not_found @node
             end
             out :versions
           end
@@ -34,7 +37,11 @@ module Oxidized
               num: params[:num]
             }
 
-            the_data = nodes.get_version node, @info[:group].empty? ? nil : @info[:group], @info[:oid]
+            begin
+              the_data = nodes.get_version node, @info[:group].empty? ? nil : @info[:group], @info[:oid]
+            rescue NodeNotFound
+              halt_node_not_found node
+            end
             @data = %w[json text].include?(params[:format]) ? the_data : convert_to_utf8(the_data)
             out :version
           end
@@ -51,7 +58,11 @@ module Oxidized
                       num2: (params[:num].to_i - 1) }
             group = nil
             group = @info[:group] if @info[:group] != ''
-            @oids_dates = nodes.version node, group
+            begin
+              @oids_dates = nodes.version node, group
+            rescue NodeNotFound
+              halt_node_not_found node
+            end
             if params[:oid2]
               @info[:oid2] = params[:oid2]
               oid2 = nil
