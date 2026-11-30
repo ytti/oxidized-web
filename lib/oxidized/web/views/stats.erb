@@ -40,9 +40,7 @@
             <td><%= '%.2f' % s[:failure_rate] %>%</td>
             <td><%= '%.2f' % s[:avg_time] %></td>
             <td>
-              <div class="<%= s[:status] %>" title="<%= s[:status] %>">
-                <span style="visibility: hidden"><%= s[:status] %></span>
-              </div>
+              <%== erb :status_icon, locals: { status: s[:status] } %>
             </td>
             <td class="time" epoch="<%= s[:last_success].to_i %>"><%= s[:last_success] %></td>
             <td class="time" epoch="<%= s[:last_failure].to_i %>"><%= s[:last_failure] %></td>

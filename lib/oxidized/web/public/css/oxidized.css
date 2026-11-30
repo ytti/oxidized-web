@@ -1,29 +1,3 @@
-/* Display status of device in /nodes and /stats */
-.status, .success, .no_connection, .fail, .timelimit, .never {
-  float: right;
-  width: 15px;
-  height: 15px;
-  border: 1px solid;
-  margin-right: 70%;
-  margin-bottom: 0px;
-  border-radius: 2px; }
-
-.success {
-  background-color: var(--bs-success);
-}
-
-.no_connection, .fail {
-  background-color: var(--bs-danger);
-}
-
-.timelimit {
-  background-color: var(--bs-warning);
-}
-
-.never {
-  background-color: var(--bs-info);
-}
-
 /* node/version/diffs */
 .added {
   background-color: var(--bs-success-bg-subtle);
