@@ -25,6 +25,8 @@ You can set the following parameter:
   respond to any virtual host.
 - `mtime_from_versions`: `true`/`false`: Enables or disables display
   last configuration change date on nodes list from last version.
+  This also sets `mtime` in the JSON node list (`/nodes.json` and
+  `/nodes/<filter>/<value>.json`) when it is unknown.
   Only works with outputs with versions support (currently git and gitcrypt).
   Activating this option can increase node list display time depending
   on the size of your git repository and the output realization.

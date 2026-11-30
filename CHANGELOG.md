@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Configuration option `mtime_from_versions`: show the time of the newest version as last change of a node in the node list, when oxidized does not know it (e.g. after a restart). Also sets `mtime` in `/nodes.json`. Only works with outputs with versions support (git, gitcrypt). See [docs/configuration.md](docs/configuration.md) (#461, @zaits07)
 - Security regression tests for XSS prevention in node name, version, diff, stats views and HTMLEntities encoding of device config content (@mattimustang, @robertcheramy)
 - Config search results show matching lines with two lines of context, line numbers and highlighted matches. Overlapping or touching context windows are merged into a single snippet. One snippet per node is shown by default (`search_max_matches`, 1 to 100), with a link to all snippets of that node (`search_node`). The search of a config stops after 100 matches (@bpbp-boop, @robertcheramy)
 - Search form on the results page, with options to search for literal text instead of a regular expression, to search case-insensitively and to set the number of snippets per node (@bpbp-boop)

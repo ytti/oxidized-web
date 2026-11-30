@@ -6,6 +6,7 @@ module Oxidized
     require 'oxidized/web/version'
     require 'oxidized/web/helpers/conf_search'
     require 'oxidized/web/helpers/formatting'
+    require 'oxidized/web/helpers/node_list'
     require 'oxidized/web/helpers/output'
     require 'oxidized/web/helpers/stats'
     require 'oxidized/web/helpers/url'
@@ -15,8 +16,8 @@ module Oxidized
     require 'oxidized/web/routes/node_version'
 
     class WebApp < Sinatra::Base
-      helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::Output,
-              Helpers::Stats, Helpers::Url, Helpers::Versions
+      helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::NodeList,
+              Helpers::Output, Helpers::Stats, Helpers::Url, Helpers::Versions
       set :public_folder, proc { File.join(root, 'public') }
       # <%= escapes HTML, <%== outputs it unescaped
       set :erb, { escape_html: true }
@@ -67,17 +68,6 @@ module Oxidized
         end
 
         data
-      end
-
-      # set node last changed time to last version time
-      # potential can be long operation
-      def assign_mtime_from_versions(node)
-        if node[:mtime] == 'unknown' || node[:mtime].nil?
-          group = node[:group] == 'default' ? nil : node[:group]
-          versions = nodes.version(node[:name], group)
-          node[:mtime] = versions.first[:time] if versions.is_a?(Array) && !versions.empty? && versions.first[:time]
-        end
-        node
       end
     end
   end

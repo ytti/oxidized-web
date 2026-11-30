@@ -13,7 +13,6 @@ module Oxidized
           # and extract the optional ".json" with route_parse
           app.get '/nodes/:filter/*' do
             value, @json = route_parse params[:splat].first
-            mtime_from_versions = settings.configuration[:mtime_from_versions]
             @data = nodes.list.select do |node|
               next unless node[params[:filter].to_sym] == value ||
                           (
@@ -22,31 +21,14 @@ module Oxidized
                             value.to_sym == :default
                           )
 
-              node[:status] = 'never'
-              node[:time]   = 'never'
-              node[:group]  = 'default' unless node[:group]
-              if node[:last]
-                node[:status] = node[:last][:status]
-                node[:time]   = node[:last][:end]
-              end
-              assign_mtime_from_versions(node) if mtime_from_versions
-              node
+              node_list_entry node
             end
             out :nodes
           end
 
           app.get '/nodes.?:format?' do
-            mtime_from_versions = settings.configuration[:mtime_from_versions]
             @data = nodes.list.map do |node|
-              node[:status] = 'never'
-              node[:time]   = 'never'
-              node[:group]  = 'default' unless node[:group]
-              if node[:last]
-                node[:status] = node[:last][:status]
-                node[:time]   = node[:last][:end]
-              end
-              assign_mtime_from_versions(node) if mtime_from_versions
-              node
+              node_list_entry node
             end
             out :nodes
           end
