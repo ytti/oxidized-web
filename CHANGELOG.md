@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Escape device configurations and diffs when rendering the page instead of encoding them in advance, and drop the dependency on htmlentities (@robertcheramy)
 - Show the column "Total Runs" on the stats page by default; it was hidden by a setting copied from the node list (@robertcheramy)
 - Remove the `X-UA-Compatible` meta tag, which only applied to Internet Explorer and was ineffective due to the invalid attribute `meta-equiv` (@robertcheramy)
+- Log the oxidized-web version at startup (@robertcheramy)
 
 ### Fixed
 - Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. `params[:group]` was assigned directly to `@info[:group]`; `params[:group]` is now normalized to '' so the templates render the no-group branch instead of crashing with a 500 (@makaiver)

@@ -16,6 +16,7 @@ module Oxidized
 
       def initialize(nodes, configuration)
         require 'oxidized/web/webapp'
+        logger.info "Oxidized-web #{WEB_VERSION} starting"
         @configuration = self.class.parse_configuration(configuration)
         WebApp.set :nodes, nodes
         WebApp.set :configuration, @configuration
