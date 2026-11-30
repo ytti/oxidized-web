@@ -245,13 +245,14 @@ describe Oxidized::API::WebApp do
         "<div class=\"added\">+added\n</div>" \
         '</div>'
       )
+      _(body).must_include 'Diff version 2 - 1 for node'
       _(body).must_include '<span class="added">added 2</span>'
       _(body).must_include '<span class="deleted">removed 1</span>'
       _(body).must_include '<a href="/node/version?node_full=my/group/sw5">versions</a>'
       _(body).must_include(
         'action="/node/version/diffs?node=sw5&amp;group=my/group&amp;oid=C006&amp;epoch=1738781340&amp;num=2"'
       )
-      _(body).must_match(%r{<option value="C006">Version 2 \(.* ago\)</option>\s*<option value="C003">Version 1 \(})
+      _(body).must_match(%r{<option value="C006">Version 2 \(.* ago\)</option>\s*<option value="C003" selected>Version 1 \(})
     end
 
     it 'returns 200 when group param is absent (no NoMethodError)' do
@@ -266,6 +267,33 @@ describe Oxidized::API::WebApp do
 
       get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=2'
       _(last_response.ok?).must_equal true
+    end
+
+    it 'preselects oid2 and shows "No diff available" for an empty patch' do
+      versions = [
+        { oid: "C006", time: Time.parse("2025-02-05 19:49:00 +0100") },
+        { oid: "C003", time: Time.parse("2025-02-05 19:03:00 +0100") }
+      ]
+      @nodes.expects(:version).with('sw5', nil).returns(versions)
+      @nodes.expects(:get_diff).with('sw5', nil, 'C006', 'C006').returns({ patch: '', stat: [0, 0] })
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=2&oid2=C006'
+      _(last_response.ok?).must_equal true
+      body = last_response.body
+      _(body).must_match(%r{<option value="C006" selected>Version 2 \(.* ago\)</option>\s*<option value="C003">Version 1 \(})
+      _(body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
+      _(body).must_include 'Diff version 2 - 2 for node'
+    end
+
+    it 'shows "No diff available" for an unknown oid2 without calling get_diff' do
+      versions = [{ oid: "C006", time: Time.parse("2025-02-05 19:49:00 +0100") }]
+      @nodes.expects(:version).with('sw5', nil).returns(versions)
+      @nodes.expects(:get_diff).never
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=1&oid2=C999'
+      _(last_response.ok?).must_equal true
+      _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
+      _(last_response.body).wont_include ' selected'
     end
 
     it 'passes nil group to get_diff for ungrouped nodes' do

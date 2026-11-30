@@ -9,13 +9,14 @@ module Oxidized
     require 'oxidized/web/helpers/output'
     require 'oxidized/web/helpers/stats'
     require 'oxidized/web/helpers/url'
+    require 'oxidized/web/helpers/versions'
     require 'oxidized/web/routes/nodes'
     require 'oxidized/web/routes/node'
     require 'oxidized/web/routes/node_version'
 
     class WebApp < Sinatra::Base
       helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::Output,
-              Helpers::Stats, Helpers::Url
+              Helpers::Stats, Helpers::Url, Helpers::Versions
       set :public_folder, proc { File.join(root, 'public') }
       # <%= escapes HTML, <%== outputs it unescaped
       set :erb, { escape_html: true }

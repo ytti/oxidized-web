@@ -24,10 +24,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Show the column "Total Runs" on the stats page by default; it was hidden by a setting copied from the node list (@robertcheramy)
 - Remove the `X-UA-Compatible` meta tag, which only applied to Internet Explorer and was ineffective due to the invalid attribute `meta-equiv` (@robertcheramy)
 
-### Deprecated
-- Ruby 3.0 and 3.1 are deprecated, removal is planned for June 2028, see [docs/deprecated.md](docs/deprecated.md) (@robertcheramy)
-- The legacy configuration `rest` is listed as deprecated, removal is planned for April 2027 together with oxidized, see [docs/deprecated.md](docs/deprecated.md) (@robertcheramy)
-
 ### Fixed
 - Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. `params[:group]` was assigned directly to `@info[:group]`; `params[:group]` is now normalized to '' so the templates render the no-group branch instead of crashing with a 500 (@makaiver)
 - Fix `NoMethodError` and `RegexpError` crashes on `/node/version`, `/nodes/conf_search` and in `route_parse` when params are missing or contain a malformed regex; return empty results instead of a 500 (@makaiver)
@@ -38,7 +34,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Show a colored status box for the statuses `fail` (red) and `timelimit` (orange) in the node list, which had no style. The stats page shows the status of the last failure instead of always `no_connection`, and `never` for nodes that did not run yet (@robertcheramy)
 - `/node/show`, `/node/next`, `/node/fetch` and `/node/version` (including `view` and `diffs`) return 404 with the message `Node not found: <node>` for an unknown node. Fixes: #485 (@robertcheramy)
 - Show the node status in the node list and on the stats page as an icon with a distinct shape per status instead of a colored square, so that it is readable with color vision deficiencies. Fixes: #446 (@robertcheramy)
-- Fix `ArgumentError: U_STRING_NOT_TERMINATED_WARNING` when converting empty text to UTF-8, e.g. on a diff between a version and itself or an empty configuration (@robertcheramy)
+- Fix `ArgumentError: U_STRING_NOT_TERMINATED_WARNING` when converting empty text to UTF-8, e.g. on a diff between a version and itself or an empty configuration. An empty diff shows "No diff available" (@robertcheramy)
+- Diff page: preselect the version currently diffed against in the version selection. Fixes #396 (@robertcheramy)
+
+### Deprecated
+- Ruby 3.0 and 3.1 are deprecated, removal is planned for June 2028, see [docs/deprecated.md](docs/deprecated.md) (@robertcheramy)
+- The legacy configuration `rest` is listed as deprecated, removal is planned for April 2027 together with oxidized, see [docs/deprecated.md](docs/deprecated.md) (@robertcheramy)
 
 
 ## [0.18.1 – 2026-01-19]
