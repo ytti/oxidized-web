@@ -6,7 +6,7 @@ module Oxidized
         private
 
         # Summary of the Oxidized::Node::Stats of a node for the stats page.
-        # last_success/last_failure are a Time, 'never' or nil.
+        # last_success/last_failure are a Time or 'never'.
         #
         # The counters (successes, failures) count all runs, the history only
         # the last runs per status. A failure is any status but :success
@@ -23,10 +23,8 @@ module Oxidized
           last_success = success_runs.map { |run| run[:end] }.max
           last_failure_run = failure_runs.max_by { |run| run[:end] }
           last_failure = last_failure_run&.dig(:end)
-          avg_times = [success_runs, failure_runs].reject(&:empty?).map do |runs|
-            runs.sum { |run| run[:time] } / runs.size
-          end
-          avg_time = avg_times.empty? ? 0 : avg_times.sum / avg_times.size
+          runs = success_runs + failure_runs
+          avg_time = runs.empty? ? 0 : runs.sum { |run| run[:time] } / runs.size
 
           # status of the last run: 'success', the failure status or 'never'
           if last_success && last_failure
@@ -37,6 +35,7 @@ module Oxidized
           else
             status = last_failure_run ? last_failure_run[:status] : 'never'
             last_success = 'never'
+            last_failure ||= 'never'
           end
 
           total_runs = successes + failures

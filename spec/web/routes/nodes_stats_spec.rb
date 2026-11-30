@@ -41,7 +41,7 @@ describe Oxidized::API::WebApp do
       _(last_response.ok?).must_equal true
       body = last_response.body
       _(body).must_include 'id="statsTable"'
-      _(body).must_match(%r{<td>sw5</td>\s*<td>3</td>\s*<td>1</td>\s*<td>33.33%</td>\s*<td>2.00</td>})
+      _(body).must_match(%r{<td>sw5</td>\s*<td>3</td>\s*<td>1</td>\s*<td>33.33%</td>\s*<td>2.33</td>})
       _(body).must_include '<span class="visually-hidden">success</span>'
       _(body).must_include '<i class="bi bi-check-circle-fill text-success" title="success" aria-hidden="true"></i>'
       _(body).must_match(%r{<td(?=[^>]*\bclass="time")(?=[^>]*\bepoch="1738781400")[^>]*>2025-02-05 19:50:00 \+0100</td>})

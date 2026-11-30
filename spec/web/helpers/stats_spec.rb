@@ -29,7 +29,7 @@ describe Oxidized::API::WebApp do
                                     no_connection: [{ end: @t - 60, time: 1.0 }] })
 
       _(summary(stats)).must_equal(
-        { total_runs: 3, failures: 1, failure_rate: (1 / 3.0) * 100, avg_time: 2.0, status: 'success',
+        { total_runs: 3, failures: 1, failure_rate: (1 / 3.0) * 100, avg_time: 7.0 / 3, status: 'success',
           last_success: @t + 60, last_failure: @t - 60, row_class: '' }
       )
     end
@@ -75,9 +75,17 @@ describe Oxidized::API::WebApp do
                                     no_connection: [{ end: @t - 60, time: 6.0 }] })
 
       result = summary(stats)
-      _(result[:avg_time]).must_equal 4.5
+      _(result[:avg_time]).must_equal 4.0
       _(result[:total_runs]).must_equal 150
       _(result[:failures]).must_equal 50
+    end
+
+    it 'averages over all runs, not over the averages per status' do
+      stats = node_stats(successes: 10, failures: 1,
+                         history: { success: Array.new(10) { { end: @t, time: 1.0 } },
+                                    no_connection: [{ end: @t - 60, time: 60.0 }] })
+
+      _(summary(stats)[:avg_time]).must_equal 70.0 / 11
     end
 
     it 'counts every status but success as a failure' do
@@ -90,7 +98,7 @@ describe Oxidized::API::WebApp do
       result = summary(stats)
       _(result[:last_failure]).must_equal @t
       _(result[:status]).must_equal 'fail'
-      _(result[:avg_time]).must_equal 2.5
+      _(result[:avg_time]).must_equal 3.25
     end
 
     it 'shows the status of the last failure' do
@@ -114,7 +122,7 @@ describe Oxidized::API::WebApp do
 
       _(summary(stats)).must_equal(
         { total_runs: 0, failures: 0, failure_rate: 0.0, avg_time: 0, status: 'never',
-          last_success: 'never', last_failure: nil, row_class: '' }
+          last_success: 'never', last_failure: 'never', row_class: '' }
       )
     end
 
@@ -135,7 +143,7 @@ describe Oxidized::API::WebApp do
       _(result[:last_failure]).must_equal @t + 3.5
       _(result[:status]).must_equal 'success'
       # average of the last success runs in the history (3, 4 and 5 s) and the failure run (8 s)
-      _(result[:avg_time]).must_equal 6.0
+      _(result[:avg_time]).must_equal 5.0
     end
   end
 end
