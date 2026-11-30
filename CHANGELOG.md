@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Log the oxidized-web version at startup (@robertcheramy)
 
 ### Fixed
+- `/node/version/view` and `/node/version/diffs` return 400 when the parameter `oid` is missing instead of a 500 (@robertcheramy)
+- JSON output of configurations that are not UTF-8 (`/node/fetch/<node>.json`, `/node/version/view?format=json`) converts them to UTF-8 instead of returning a 500; binary data is replaced by a message (@robertcheramy)
+- Versions page: use the DataTables option `autoWidth` instead of the legacy `bAutoWidth` (@robertcheramy)
 - Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. `params[:group]` was assigned directly to `@info[:group]`; `params[:group]` is now normalized to '' so the templates render the no-group branch instead of crashing with a 500 (@makaiver)
 - Fix `NoMethodError` and `RegexpError` crashes on `/node/version`, `/nodes/conf_search` and in `route_parse` when params are missing or contain a malformed regex; return empty results instead of a 500 (@makaiver)
 - Fix XSS vulnerability (CWE-79) by escaping HTML globally in the templates; user-controlled values in node names, group names, model names, and URL parameters are now HTML-escaped in all templates (@mattimustang)

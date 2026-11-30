@@ -53,6 +53,25 @@ describe Oxidized::API::WebApp do
       _(last_response.content_type).must_match %r{^application/json}
       _(last_response.body).must_equal '["Node not found: sw12"]'
     end
+
+    it 'converts a non-UTF-8 configuration to UTF-8 in JSON' do
+      configuration = "hostname r\xE9seau\ndescription Liaison vers le b\xE2timent principal \xE0 l'\xE9tage\n".b
+      @nodes.expects(:fetch).with('sw42', nil).returns(configuration)
+
+      get '/node/fetch/sw42.json'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal(
+        ["hostname réseau\n", "description Liaison vers le bâtiment principal à l'étage\n"]
+      )
+    end
+
+    it 'returns a message instead of binary data in JSON' do
+      @nodes.expects(:fetch).with('sw42', nil).returns("\x00\x01\x02\xFF\xFE\x00".b)
+
+      get '/node/fetch/sw42.json'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal ['The text contains binary values - cannot display']
+    end
   end
 
   describe '/node/show/' do

@@ -29,6 +29,7 @@ module Oxidized
           # show the blob of a version
           app.get '/node/version/view.?:format?' do
             node, @json = route_parse :node
+            halt_bad_request 'Missing parameter oid' if params[:oid].to_s.empty?
             @info = {
               node: node,
               group: params[:group] || '',
@@ -49,6 +50,7 @@ module Oxidized
           # show diffs between 2 version
           app.get '/node/version/diffs' do
             node, @json = route_parse :node
+            halt_bad_request 'Missing parameter oid' if params[:oid].to_s.empty?
             @data = nil
             @info = { node: node,
                       group: params[:group] || '',
