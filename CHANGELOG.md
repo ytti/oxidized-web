@@ -3,44 +3,44 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
 ## [Unreleased]
 
 ### Added
-- Configuration option `mtime_from_versions`: show the time of the newest version as last change of a node in the node list, when oxidized does not know it (e.g. after a restart). Also sets `mtime` in `/nodes.json`. Only works with outputs with versions support (git, gitcrypt). See [docs/configuration.md](docs/configuration.md) (#461, @zaits07)
+- Configuration option `mtime_from_versions`: show the time of the newest version as last change of a node in the node list, when oxidized does not know it (e.g. after a restart). Also sets `mtime` in `/nodes.json`. See [docs/configuration.md](docs/configuration.md) (#461, @zaits07)
 - Security regression tests for XSS prevention in node name, version, diff, stats views and HTMLEntities encoding of device config content (@mattimustang, @robertcheramy)
-- Config search results show matching lines with two lines of context, line numbers and highlighted matches. Overlapping or touching context windows are merged into a single snippet. One snippet per node is shown by default (`search_max_matches`, 1 to 100), with a link to all snippets of that node (`search_node`). The search of a config stops after 100 matches (@bpbp-boop, @robertcheramy)
+- Config search results show matching lines with two lines of context, line numbers and highlighted matches. Overlapping or touching context windows are merged into a single snippet. (@bpbp-boop, @robertcheramy)
 - Search form on the results page, with options to search for literal text instead of a regular expression, to search case-insensitively and to set the number of snippets per node (@bpbp-boop)
 - AGENTS.md: add guidance for AI coding agents, and CONTRIBUTING.md with the AI contribution policy (@robertcheramy)
 
 ### Changed
 - Update web libraries to the latest versions (@robertcheramy)
-- The gem only contains the files needed at runtime and the documentation (`lib/`, `docs/`, README.md, CHANGELOG.md, CONTRIBUTING.md and LICENSE). `rake build` aborts if the gem would contain files not tracked by git, `rake release` is disabled in favor of `rake tag` and `rake push` (@robertcheramy)
+- The gem only contains the files needed at runtime and the documentation (@robertcheramy)
 - Encode JSON output with the standard library instead of Sinatra's json helper (@robertcheramy)
-- Set dependency on Oxidized => 0.38.0 to fix support for puma 8 (@robertcheramy)
+- Set dependency on Oxidized >= 0.38.0 to fix support for puma 8, and allow puma 8 (@robertcheramy)
 - Config search returns 400 with an error message on an invalid regular expression instead of an empty result (@bpbp-boop)
 - Config search aborts with 400 when a regular expression takes more than one second on a config, to protect against ReDoS. Needs Ruby >= 3.2 (@robertcheramy)
 - Config search aborts with 400 when the whole search takes more than 30 seconds (@robertcheramy)
+- API: `/nodes/conf_search.json` returns additional fields per node (`match_count`, `truncated` and the snippets in `matches`), and 400 with `{ "error": "<message>" }` on an invalid regular expression or a timeout (@bpbp-boop, @robertcheramy)
+- API: `/node/show`, `/node/next`, `/node/fetch` and `/node/version` (including `view` and `diffs`) return 404 with the message `Node not found: <node>` for an unknown node. `/node/fetch` returned 200 with the error message before, the other routes a 500. Fixes: #485 (@robertcheramy)
 - Split webapp.rb into smaller files: helpers in `lib/oxidized/web/helpers/` and routes as Sinatra extensions in `lib/oxidized/web/routes/`. No functional change (@robertcheramy)
-- Replace the HAML templates with ERB templates rendered by Erubi, which escapes HTML by default. The dependency on haml is replaced by erubi. The generated HTML is unchanged apart from whitespace (@robertcheramy)
-- Escape device configurations and diffs when rendering the page instead of encoding them in advance, and drop the dependency on htmlentities (@robertcheramy)
-- Show the column "Total Runs" on the stats page by default; it was hidden by a setting copied from the node list (@robertcheramy)
-- Remove the `X-UA-Compatible` meta tag, which only applied to Internet Explorer and was ineffective due to the invalid attribute `meta-equiv` (@robertcheramy)
+- Replace the HAML templates with ERB templates rendered by Erubi, which escapes HTML by default (@robertcheramy)
+- Escape device configurations and diffs when rendering the page instead of encoding them in advance (@robertcheramy)
+- Show the column "Total Runs" on the stats page by default (@robertcheramy)
+- Remove the `X-UA-Compatible` meta tag (@robertcheramy)
 - Log the oxidized-web version at startup (@robertcheramy)
 
 ### Fixed
 - `/node/version/view` and `/node/version/diffs` return 400 when the parameter `oid` is missing instead of a 500 (@robertcheramy)
-- JSON output of configurations that are not UTF-8 (`/node/fetch/<node>.json`, `/node/version/view?format=json`) converts them to UTF-8 instead of returning a 500; binary data is replaced by a message (@robertcheramy)
-- Versions page: use the DataTables option `autoWidth` instead of the legacy `bAutoWidth` (@robertcheramy)
-- Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. `params[:group]` was assigned directly to `@info[:group]`; `params[:group]` is now normalized to '' so the templates render the no-group branch instead of crashing with a 500 (@makaiver)
-- Fix `NoMethodError` and `RegexpError` crashes on `/node/version`, `/nodes/conf_search` and in `route_parse` when params are missing or contain a malformed regex; return empty results instead of a 500 (@makaiver)
+- JSON output of configurations that are not UTF-8 converts them to UTF-8 instead of returning a 500; binary data is replaced by a message (@robertcheramy)
+- Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. (@makaiver)
+- Fix `NoMethodError` and `RegexpError` crashes (500) on `/node/version`, `/nodes/conf_search` and in `route_parse` when params are missing or contain a malformed regex. Missing params return empty results, an invalid regular expression returns 400 (@makaiver)
 - Fix XSS vulnerability (CWE-79) by escaping HTML globally in the templates; user-controlled values in node names, group names, model names, and URL parameters are now HTML-escaped in all templates (@mattimustang)
 - Fix config search with non-ASCII characters (e.g. UTF-8 or Latin1) and skip binary or missing configs. Fixes: #469 (@janegilv, @robertcheramy)
 - URL-encode node names, groups and models in links and redirects, so that names with characters like `#`, `&`, `+`, `%`, `?` or spaces work (@robertcheramy)
-- Stats page: compute the average run time over the runs kept in the history instead of dividing by the count of all runs, count all failure types (not only `no_connection`) for the last failure and the average, and show a failure rate of 0% instead of NaN and `never` as last failure for nodes that did not run yet (@robertcheramy)
-- Show a colored status box for the statuses `fail` (red) and `timelimit` (orange) in the node list, which had no style. The stats page shows the status of the last failure instead of always `no_connection`, and `never` for nodes that did not run yet (@robertcheramy)
-- `/node/show`, `/node/next`, `/node/fetch` and `/node/version` (including `view` and `diffs`) return 404 with the message `Node not found: <node>` for an unknown node. Fixes: #485 (@robertcheramy)
+- Stats page: compute the average run time over the runs kept in the history, count all failure types (not only `no_connection`) for the last failure and the average, and show a failure rate of 0% instead of NaN and `never` as last failure for nodes that did not run yet (@robertcheramy)
 - Show the node status in the node list and on the stats page as an icon with a distinct shape per status instead of a colored square, so that it is readable with color vision deficiencies. Fixes: #446 (@robertcheramy)
-- Fix `ArgumentError: U_STRING_NOT_TERMINATED_WARNING` when converting empty text to UTF-8, e.g. on a diff between a version and itself or an empty configuration. An empty diff shows "No diff available" (@robertcheramy)
+- Fix `ArgumentError: U_STRING_NOT_TERMINATED_WARNING` when converting empty text to UTF-8. An empty diff shows "No diff available" (@robertcheramy)
 - Diff page: preselect the version currently diffed against in the version selection. Fixes #396 (@robertcheramy)
 
 ### Deprecated
