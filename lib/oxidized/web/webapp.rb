@@ -26,6 +26,9 @@ module Oxidized
       # an error.
       # Regexp timeouts need Ruby >= 3.2; on older Rubies there is no timeout.
       set :conf_search_regexp_timeout, 1.0
+      # Timeout in seconds for the whole config search. It is checked between
+      # the matches, so it cannot interrupt a single slow regexp match.
+      set :conf_search_timeout, 30
 
       get '/' do
         redirect url_for('/nodes')

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Security regression tests for XSS prevention in node name, version, diff, stats views and HTMLEntities encoding of device config content (@mattimustang, @robertcheramy)
-- Config search results show matching lines with two lines of context, line numbers and highlighted matches. Overlapping or touching context windows are merged into a single snippet. One snippet per node is shown by default (`search_max_matches`, 0 = all), with a link to all snippets of that node (`search_node`) (@bpbp-boop, @robertcheramy)
+- Config search results show matching lines with two lines of context, line numbers and highlighted matches. Overlapping or touching context windows are merged into a single snippet. One snippet per node is shown by default (`search_max_matches`, 1 to 100), with a link to all snippets of that node (`search_node`). The search of a config stops after 100 matches (@bpbp-boop, @robertcheramy)
 - Search form on the results page, with options to search for literal text instead of a regular expression, to search case-insensitively and to set the number of snippets per node (@bpbp-boop)
 - AGENTS.md: add guidance for AI coding agents, and CONTRIBUTING.md with the AI contribution policy (@robertcheramy)
 
@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Set dependency on Oxidized => 0.38.0 to fix support for puma 8 (@robertcheramy)
 - Config search returns 400 with an error message on an invalid regular expression instead of an empty result (@bpbp-boop)
 - Config search aborts with 400 when a regular expression takes more than one second on a config, to protect against ReDoS. Needs Ruby >= 3.2 (@robertcheramy)
+- Config search aborts with 400 when the whole search takes more than 30 seconds (@robertcheramy)
 - Split webapp.rb into smaller files: helpers in `lib/oxidized/web/helpers/` and routes as Sinatra extensions in `lib/oxidized/web/routes/`. No functional change (@robertcheramy)
 - Replace the HAML templates with ERB templates rendered by Erubi, which escapes HTML by default. The dependency on haml is replaced by erubi. The generated HTML is unchanged apart from whitespace (@robertcheramy)
 - Escape device configurations and diffs when rendering the page instead of encoding them in advance, and drop the dependency on htmlentities (@robertcheramy)

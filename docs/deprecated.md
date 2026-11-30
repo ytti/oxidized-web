@@ -13,12 +13,13 @@ Ruby 3.0 and 3.1 have reached their end of life (3.0 in April 2024, 3.1 in
 March 2025) and no longer receive security fixes.
 
 oxidized-web still runs on them, but without some protections:
-- **No timeout for the config search:** Ruby 3.2 introduced regular
-  expression timeouts. On Ruby >= 3.2, the config search aborts when a
-  regular expression takes longer than one second on a configuration. On
-  Ruby 3.0 and 3.1 there is no timeout, and a malicious or badly written
-  regular expression (ReDoS) can keep a web server thread busy for a very
-  long time.
+- **No regular expression timeout for the config search:** Ruby 3.2
+  introduced regular expression timeouts. On Ruby >= 3.2, the config search
+  aborts when a regular expression takes longer than one second on a
+  configuration. On Ruby 3.0 and 3.1 there is no such timeout. The timeout of
+  30 seconds for the whole search is only checked between the matches, so a
+  malicious or badly written regular expression (ReDoS) can still keep a web
+  server thread busy for a very long time.
 
 Please upgrade to Ruby 3.2 or newer.
 

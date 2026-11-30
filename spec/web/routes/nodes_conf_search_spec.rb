@@ -1,6 +1,27 @@
 require_relative '../../spec_helper'
 require 'json'
 
+# nodes whose fetch takes some time, to exceed the search timeout
+class SlowConfSearchNodes
+  attr_reader :fetched
+
+  def initialize(names, delay)
+    @names = names
+    @delay = delay
+    @fetched = []
+  end
+
+  def list
+    @names.map { |name| { name: name, full_name: name, group: nil } }
+  end
+
+  def fetch(name, _group)
+    @fetched << name
+    sleep @delay
+    "hostname #{name}\n"
+  end
+end
+
 describe Oxidized::API::WebApp do
   include Rack::Test::Methods
 
@@ -212,7 +233,7 @@ describe Oxidized::API::WebApp do
 
       it 'merges overlapping context into one snippet' do
         post '/nodes/conf_search.json', search_in_conf_textbox: 'description',
-                                        search_max_matches: '0'
+                                        search_max_matches: '100'
 
         matches = JSON.parse(last_response.body)[0]['matches']
         _(matches.length).must_equal 2
@@ -348,7 +369,7 @@ describe Oxidized::API::WebApp do
 
       it 'matches case-insensitively when case sensitivity is unticked' do
         post '/nodes/conf_search.json', search_in_conf_textbox: 'DESCRIPTION',
-                                        search_case_sensitive_checkbox: 'off', search_max_matches: '0'
+                                        search_case_sensitive_checkbox: 'off', search_max_matches: '100'
 
         result = JSON.parse(last_response.body)
         _(result.length).must_equal 1
@@ -357,7 +378,7 @@ describe Oxidized::API::WebApp do
 
       it 'combines regular expression and case-insensitive search' do
         post '/nodes/conf_search.json', search_in_conf_textbox: 'DESC.IPTION',
-                                        search_case_sensitive_checkbox: 'off', search_max_matches: '0'
+                                        search_case_sensitive_checkbox: 'off', search_max_matches: '100'
 
         result = JSON.parse(last_response.body)
         _(result.length).must_equal 1
@@ -432,13 +453,28 @@ describe Oxidized::API::WebApp do
         _(result['matches'].length).must_equal 2
       end
 
-      it 'returns all snippets when the limit is 0' do
-        _(search(search_max_matches: '0')[0]['matches'].length).must_equal 8
+      it 'returns all snippets with the maximal limit' do
+        _(search(search_max_matches: '100')[0]['matches'].length).must_equal 8
       end
 
       it 'falls back to the default limit on an invalid value' do
         _(search(search_max_matches: 'abc')[0]['matches'].length).must_equal 1
         _(search(search_max_matches: '-1')[0]['matches'].length).must_equal 1
+        _(search(search_max_matches: '0')[0]['matches'].length).must_equal 1
+      end
+
+      it 'reduces a limit above the maximum to the maximum' do
+        post '/nodes/conf_search', search_in_conf_textbox: 'vlan', search_max_matches: '1000'
+
+        _(last_response.body).must_match(/<option(?=[^>]*\bvalue="100")(?=[^>]*\bselected)[^>]*>100</)
+        _(last_response.body).wont_include 'value="1000"'
+      end
+
+      it 'does not offer to show all snippets in the select' do
+        post '/nodes/conf_search', search_in_conf_textbox: 'vlan'
+
+        options = last_response.body.scan(/<option value="(\d+)"/).flatten
+        _(options).must_equal %w[1 5 20 100]
       end
 
       it 'searches only the given node and returns all its snippets' do
@@ -481,11 +517,11 @@ describe Oxidized::API::WebApp do
       end
 
       it 'does not offer to show more when all snippets are shown' do
-        post '/nodes/conf_search', search_in_conf_textbox: 'vlan', search_max_matches: '0'
+        post '/nodes/conf_search', search_in_conf_textbox: 'vlan', search_max_matches: '100'
 
         _(last_response.body.scan('<mark>vlan</mark>').length).must_equal 16
         _(last_response.body).wont_include 'more snippets'
-        _(last_response.body).must_match(/<option(?=[^>]*\bvalue="0")(?=[^>]*\bselected)[^>]*>all</)
+        _(last_response.body).must_match(/<option(?=[^>]*\bvalue="100")(?=[^>]*\bselected)[^>]*>100</)
       end
 
       it 'adds a requested limit outside the predefined options to the select' do
@@ -493,6 +529,96 @@ describe Oxidized::API::WebApp do
 
         _(last_response.body).must_include "… 1 more snippet\n"
         _(last_response.body).must_match(/<option(?=[^>]*\bvalue="7")(?=[^>]*\bselected)[^>]*>7</)
+      end
+    end
+
+    describe 'with more matches than collected per config' do
+      before do
+        @nodes.stubs(:list).returns([{ name: 'sw1', full_name: 'sw1', group: nil }])
+      end
+
+      it 'stops after 100 matches of a zero-width pattern' do
+        @nodes.stubs(:fetch).with('sw1', nil).returns('a' * 10_000)
+        # "x*" matches the empty string at every position: 10001 matches
+        post '/nodes/conf_search.json', search_in_conf_textbox: 'x*'
+
+        result = JSON.parse(last_response.body)
+        _(last_response.ok?).must_equal true
+        _(result[0]['truncated']).must_equal true
+        _(result[0]['match_count']).must_equal 1
+      end
+
+      it 'uses only the first 100 matches for the snippets' do
+        # one match every 6 lines gives one snippet per match
+        config = (1..150).flat_map { |i| ["vlan #{i}", 'x', 'x', 'x', 'x', 'x'] }.join("\n")
+        @nodes.stubs(:fetch).with('sw1', nil).returns(config)
+        post '/nodes/conf_search.json', search_in_conf_textbox: 'vlan', search_node: 'sw1'
+
+        result = JSON.parse(last_response.body)
+        _(result[0]['truncated']).must_equal true
+        _(result[0]['match_count']).must_equal 100
+        _(result[0]['matches'].length).must_equal 100
+        _(result[0]['matches'].last['snippet'].map { |l| l['text'] }).must_include 'vlan 100'
+      end
+
+      it 'is not truncated with exactly 100 matches' do
+        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 100)
+        post '/nodes/conf_search.json', search_in_conf_textbox: 'vlan'
+
+        _(JSON.parse(last_response.body)[0]['truncated']).must_equal false
+      end
+
+      it 'tells that the search stopped in the html view' do
+        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 101)
+        post '/nodes/conf_search', search_in_conf_textbox: 'vlan'
+
+        _(last_response.ok?).must_equal true
+        _(last_response.body).must_match(/The search stopped after\s+100 matches in this configuration/)
+      end
+
+      it 'does not tell that the search stopped without truncation' do
+        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 100)
+        post '/nodes/conf_search', search_in_conf_textbox: 'vlan'
+
+        _(last_response.body).wont_include 'The search stopped'
+      end
+    end
+
+    describe 'search timeout' do
+      before do
+        @search_timeout = app.settings.conf_search_timeout
+      end
+
+      after do
+        app.set(:conf_search_timeout, @search_timeout)
+      end
+
+      it 'aborts the whole search when it takes too long and returns 400' do
+        slow_nodes = SlowConfSearchNodes.new(%w[sw1 sw2], 0.1)
+        app.set(:nodes, slow_nodes)
+        app.set(:conf_search_timeout, 0.05)
+        post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
+
+        _(last_response.status).must_equal 400
+        _(JSON.parse(last_response.body)['error']).must_match(/took longer than 0.05 seconds/)
+        _(slow_nodes.fetched).must_equal %w[sw1]
+      end
+
+      it 'shows the search timeout in the html view' do
+        app.set(:nodes, SlowConfSearchNodes.new(%w[sw1 sw2], 0.1))
+        app.set(:conf_search_timeout, 0.05)
+        post '/nodes/conf_search', search_in_conf_textbox: 'hostname'
+
+        _(last_response.status).must_equal 400
+        _(last_response.body).must_include 'took longer than 0.05 seconds'
+      end
+
+      it 'searches all nodes within the timeout' do
+        app.set(:nodes, SlowConfSearchNodes.new(%w[sw1 sw2], 0))
+        post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
+
+        _(last_response.ok?).must_equal true
+        _(JSON.parse(last_response.body).map { |r| r['node'] }).must_equal %w[sw1 sw2]
       end
     end
   end
