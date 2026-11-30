@@ -57,17 +57,22 @@ module Oxidized
       def filter_node_vars(serialized_node)
         # Make a deep copy of the data, so we do not impact oxidized
         data = Marshal.load(Marshal.dump(serialized_node))
-        # Make sure we work on strings (Oxidized <= 0.34.1 uses symbols)
-        data[:vars] = data[:vars].transform_keys(&:to_s)
-
-        hide_node_vars = settings.configuration[:hide_node_vars].map(&:to_s)
-        if data[:vars].is_a?(Hash) && hide_node_vars&.any?
-          hide_node_vars.each do |key|
-            data[:vars][key] = '<hidden>' if data[:vars].has_key?(key)
-          end
-        end
-
+        data[:vars] = hidden_node_vars(data[:vars])
         data
+      end
+
+      # Copy of +vars+ with the vars of the setting hide_node_vars replaced by
+      # '<hidden>'. Returns a new hash, as +vars+ may belong to the node in oxidized,
+      # or nil when +vars+ is not a hash.
+      def hidden_node_vars(vars)
+        return unless vars.is_a?(Hash)
+
+        # Make sure we work on strings (Oxidized <= 0.34.1 uses symbols)
+        vars = vars.transform_keys(&:to_s)
+        Array(settings.configuration[:hide_node_vars]).each do |key|
+          vars[key.to_s] = '<hidden>' if vars.has_key?(key.to_s)
+        end
+        vars
       end
     end
   end

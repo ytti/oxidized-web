@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Log the oxidized-web version at startup (@robertcheramy)
 
 ### Fixed
+- `hide_node_vars` also hides the vars in `/nodes.json` and `/nodes/<group|model>/<value>.json`; they were returned unfiltered before (@robertcheramy)
 - `/node/version/view` and `/node/version/diffs` return 400 when the parameter `oid` is missing instead of a 500 (@robertcheramy)
 - JSON output of configurations that are not UTF-8 converts them to UTF-8 instead of returning a 500; binary data is replaced by a message (@robertcheramy)
 - Fix `NoMethodError` when `group=` param is absent from `/node/version/view` and `/node/version/diffs` requests. (@makaiver)

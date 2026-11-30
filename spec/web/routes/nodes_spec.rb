@@ -81,3 +81,56 @@ describe Oxidized::API::WebApp do
     end
   end
 end
+
+describe Oxidized::API::WebApp do
+  include Rack::Test::Methods
+
+  def app
+    Oxidized::API::WebApp
+  end
+
+  describe 'hide_node_vars in the node lists' do
+    before do
+      @vars = { enable: 'secret_enable', password: 'secret_password', location: 'dc1' }
+      @nodes = mock('Oxidized::Nodes')
+      @nodes.expects(:list).returns(
+        [{ name: 'sw1', full_name: 'group1/sw1', model: 'ios', group: 'group1', vars: @vars },
+         { name: 'sw2', full_name: 'sw2', model: 'ios', vars: nil }]
+      )
+      app.set(:nodes, @nodes)
+      app.set(:configuration, { hide_node_vars: %i[enable password], mtime_from_versions: false })
+    end
+
+    it 'hides vars in /nodes.json' do
+      get '/nodes.json'
+
+      _(last_response.ok?).must_equal true
+      result = JSON.parse(last_response.body)
+      _(result[0]['vars']).must_equal({ 'enable' => '<hidden>', 'password' => '<hidden>', 'location' => 'dc1' })
+      _(result[1]['vars']).must_be_nil
+    end
+
+    it 'hides vars in /nodes/group/<group>.json' do
+      get '/nodes/group/group1.json'
+
+      _(last_response.ok?).must_equal true
+      result = JSON.parse(last_response.body)
+      _(result.length).must_equal 1
+      _(result[0]['vars']).must_equal({ 'enable' => '<hidden>', 'password' => '<hidden>', 'location' => 'dc1' })
+    end
+
+    it 'hides vars in /nodes/model/<model>.json' do
+      get '/nodes/model/ios.json'
+
+      _(last_response.ok?).must_equal true
+      result = JSON.parse(last_response.body)
+      _(result[0]['vars']['enable']).must_equal '<hidden>'
+    end
+
+    it 'does not modify the vars of the node in oxidized' do
+      get '/nodes.json'
+
+      _(@vars).must_equal({ enable: 'secret_enable', password: 'secret_password', location: 'dc1' })
+    end
+  end
+end

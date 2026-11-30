@@ -10,6 +10,7 @@ module Oxidized
           node[:status] = 'never'
           node[:time]   = 'never'
           node[:group]  = 'default' unless node[:group]
+          node[:vars]   = hidden_node_vars(node[:vars]) if node.has_key?(:vars)
           if node[:last]
             node[:status] = node[:last][:status]
             node[:time]   = node[:last][:end]
