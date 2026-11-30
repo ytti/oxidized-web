@@ -6,7 +6,21 @@ module Oxidized
     module Helpers
       # Formatting of times, diffs and text for display
       module Formatting
+        STATUS_ICONS = {
+          'success' => 'bi-check-circle-fill text-success',
+          'no_connection' => 'bi-x-circle-fill text-danger',
+          'fail' => 'bi-x-circle-fill text-danger',
+          'timelimit' => 'bi-clock-fill text-warning-emphasis',
+          'never' => 'bi-dash-circle text-body-secondary'
+        }.freeze
+
         private
+
+        # CSS classes of the icon for a node status. The status is not shown by
+        # color alone, so that it stays readable with color vision deficiencies.
+        def status_icon_class(status)
+          STATUS_ICONS.fetch(status.to_s, 'bi-question-circle text-body-secondary')
+        end
 
         # give the time elapsed between now and a date (Time object)
         def time_from_now(date)

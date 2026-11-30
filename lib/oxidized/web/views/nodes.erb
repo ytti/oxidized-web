@@ -45,9 +45,7 @@
             <td><a href="<%= url_for("/nodes/model/#{url_escape(node[:model])}") %>"><%= node[:model] %></a></td>
             <td><a href="<%= url_for("/nodes/group/#{url_escape(node[:group])}") %>"><%= node[:group] %></a></td>
             <td>
-              <div class="<%= node[:status] %>" title="<%= node[:status] %>">
-                <span style="visibility: hidden"><%= node[:status] %></span>
-              </div>
+              <%== erb :status_icon, locals: { status: node[:status] } %>
             </td>
             <td class="time" epoch="<%= node[:time].to_i %>"><%= node[:time] %></td>
             <td class="time" epoch="<%= node[:mtime].to_i %>"><%= node[:mtime] %></td>

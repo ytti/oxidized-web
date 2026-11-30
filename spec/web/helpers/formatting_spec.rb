@@ -32,6 +32,19 @@ describe Oxidized::API::WebApp do
     end
   end
 
+  describe 'status_icon_class' do
+    it 'gives each status its own icon shape' do
+      _(@webapp.helpers.send(:status_icon_class, 'success')).must_include 'bi-check-circle-fill'
+      _(@webapp.helpers.send(:status_icon_class, :no_connection)).must_include 'bi-x-circle-fill'
+      _(@webapp.helpers.send(:status_icon_class, 'timelimit')).must_include 'bi-clock-fill'
+      _(@webapp.helpers.send(:status_icon_class, 'never')).must_include 'bi-dash-circle'
+    end
+
+    it 'falls back to a question mark for an unknown status' do
+      _(@webapp.helpers.send(:status_icon_class, 'foo')).must_include 'bi-question-circle'
+    end
+  end
+
   describe 'diff_lines_html' do
     it 'escapes the lines and renders nil as an empty line' do
       result = @webapp.helpers.send(:diff_lines_html, ["-<a> & 'b'\n", nil, "@@ -1 +1 @@\n"])
