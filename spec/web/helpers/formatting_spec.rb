@@ -15,9 +15,20 @@ describe Oxidized::API::WebApp do
       result = @webapp.helpers.send(:convert_to_utf8, "\xff\x42 binary content\x00")
       _(result).must_equal 'The text contains binary values - cannot display'
     end
+
+    it 'returns an empty string for empty text' do
+      result = @webapp.helpers.send(:convert_to_utf8, '')
+      _(result).must_equal ''
+      _(result.encoding).must_equal Encoding::UTF_8
+    end
   end
 
   describe 'diff_view' do
+    it 'handles an empty diff' do
+      result = @webapp.helpers.send(:diff_view, '')
+      _(result).must_equal({ old_diff: [], new_diff: [] })
+    end
+
     it 'cannot work with binary data' do
       # private method => we must use send
       result = @webapp.helpers.send(:diff_view, "\xff\x42 binary content\x00")

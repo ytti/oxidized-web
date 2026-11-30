@@ -54,38 +54,27 @@ module Oxidized
                       group: params[:group] || '',
                       oid: params[:oid],
                       time: Time.at(params[:epoch].to_i),
-                      num: params[:num],
-                      num2: (params[:num].to_i - 1) }
+                      num: params[:num] }
             group = nil
             group = @info[:group] if @info[:group] != ''
             begin
-              @oids_dates = nodes.version node, group
+              @versions = nodes.version node, group
             rescue NodeNotFound
               halt_node_not_found node
             end
-            if params[:oid2]
-              @info[:oid2] = params[:oid2]
-              oid2 = nil
-              num = @oids_dates.count + 1
-              @oids_dates.each do |x|
-                num -= 1
-                next unless x[:oid].to_s == params[:oid2]
-
-                oid2 = x[:oid]
-                @info[:num2] = num
-                break
-              end
-              @data = nodes.get_diff node, group, @info[:oid], oid2
-            else
+            @base = diff_base_version @versions, @info[:oid], params[:oid2]
+            # Without oid2, oxidized diffs against the previous version itself
+            if params[:oid2].nil?
               @data = nodes.get_diff node, group, @info[:oid], nil
+            elsif @base
+              @data = nodes.get_diff node, group, @info[:oid], @base[:oid]
             end
             @stat = %w[null null]
             if @data != 'no diffs' && !@data.nil?
               @stat = @data[:stat]
               @data = @data[:patch]
-            else
-              @data = 'No diff available'
             end
+            @data = 'No diff available' if @data.to_s.empty? || @data == 'no diffs'
             @diff = diff_view @data
             out :diffs
           end

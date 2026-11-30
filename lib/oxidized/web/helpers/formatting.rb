@@ -97,6 +97,9 @@ module Oxidized
 
         # Converts text to UTF-8, returns nil for binary data
         def text_to_utf8(text)
+          # CharlockHolmes raises U_STRING_NOT_TERMINATED_WARNING on empty strings
+          return text.dup.force_encoding('UTF-8') if text.empty?
+
           detection = ::CharlockHolmes::EncodingDetector.detect(text)
           return unless detection[:type] == :text
 

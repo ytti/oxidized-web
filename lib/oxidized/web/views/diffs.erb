@@ -3,7 +3,7 @@
   <div class="col-4">
     <h4>
       <a href="<%= url_for("/node/version?#{url_query(node_full: node_full)}") %>">versions</a>
-      / Diff version <%= @info[:num] %> - <%= @info[:num2] %> for node
+      / Diff version <%= @info[:num] %><% if @base %> - <%= @base[:num] %><% end %> for node
       <b><%= @info[:node] %></b>
     </h4>
   </div>
@@ -29,21 +29,9 @@
     <form action="<%= url_for("/node/version/diffs?#{params}") %>" method="post" role="form">
       <div class="form-group">
         <select class="form-select" id="oid2" name="oid2">
-          <%
-            diff2 = {}
-            num = @oids_dates.count + 1
-            next_id = false
-          %>
-          <% @oids_dates.each do |x| %>
-            <option value="<%= x[:oid] %>">Version <%= num -= 1 %> (<%= time_from_now x[:time] %>)</option>
-            <%
-              if (x[:oid].to_s == @info[:oid2]) || next_id
-                diff2 = { num: num, time: x[:time] }
-                next_id = false
-              elsif (x[:oid].to_s == @info[:oid]) && !@info[:oid2]
-                next_id = true
-              end
-            %>
+          <% @versions.each_with_index do |x, i| %>
+            <% selected = @base && x[:oid] == @base[:oid] %>
+            <option value="<%= x[:oid] %>"<%= ' selected' if selected %>>Version <%= @versions.count - i %> (<%= time_from_now x[:time] %>)</option>
           <% end %>
         </select>
       </div>
@@ -55,7 +43,9 @@
 
 <div class="row">
   <div class="col-sm-12">
-    <div class="old_version_title">Version <%= diff2[:num] %> (<%= time_from_now diff2[:time] %>)</div>
+    <div class="old_version_title">
+      <% if @base %>Version <%= @base[:num] %> (<%= time_from_now @base[:time] %>)<% end %>
+    </div>
     <div class="new_version_title">Version <%= @info[:num] %> (<%= time_from_now @info[:time] %>)</div>
   </div>
 </div>
