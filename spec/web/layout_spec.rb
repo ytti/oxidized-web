@@ -49,6 +49,7 @@ describe Oxidized::API::WebApp do
       _(body).must_include 'href="/oxidized/"'
       _(body).must_include 'src="/oxidized/images/oxidizing_40px.png"'
       _(body).must_include 'href="/oxidized/nodes/stats"'
+      _(body).must_include 'href="/oxidized/admin"'
       _(body).must_include 'action="/oxidized/nodes/conf_search"'
     end
 
@@ -62,6 +63,17 @@ describe Oxidized::API::WebApp do
       @nodes.expects(:each)
       get '/nodes/stats'
       _(last_response.body).must_match stats_link
+    end
+
+    it 'marks the admin menu entry as active on the admin page only' do
+      admin_link = %r{<a(?=[^>]*\bhref="/admin")(?=[^>]*\bclass="nav-link active")[^>]*>Admin</a>}
+
+      @nodes.expects(:list).returns([])
+      get '/nodes'
+      _(last_response.body).wont_match admin_link
+
+      get '/admin'
+      _(last_response.body).must_match admin_link
     end
   end
 end

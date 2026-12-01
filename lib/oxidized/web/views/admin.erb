@@ -1,0 +1,21 @@
+<div class="row">
+  <div class="col">
+    <h4>admin /</h4>
+  </div>
+</div>
+
+<div class="d-none alert" id="flashMessage"></div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Node list</h5>
+        <p class="card-text">Reload the list of nodes from the source backend (e.g. CSV, SQL or HTTP).</p>
+        <button class="btn btn-primary" id="reload" type="button" data-url="<%= url_for('/reload.json') %>">
+          <i class="bi bi-repeat"></i> Reload node list from source backend
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
