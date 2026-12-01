@@ -46,6 +46,10 @@ module Oxidized
         redirect url_for('/images/favicon.ico')
       end
 
+      get '/admin' do
+        erb :admin, layout: true
+      end
+
       get '/reload.?:format?' do
         node = params[:node]
         node ? (nodes.load node) : nodes.load

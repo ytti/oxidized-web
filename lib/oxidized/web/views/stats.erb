@@ -1,16 +1,6 @@
 <div class="row">
-  <div class="col-4">
+  <div class="col">
     <h4><a href="<%= url_for('/nodes') %>">nodes</a> / stats</h4>
-  </div>
-  <div class="col-8">
-    <form class="float-end" id="oxButtons">
-      <button class="btn btn-primary" type="button" onclick="history.go();">
-        <i class="bi bi-arrow-clockwise"></i> Refresh page
-      </button>
-      <button class="btn btn-primary" id="resetSearch" type="button">
-        <i class="bi bi-eraser-fill"></i> Reset search
-      </button>
-    </form>
   </div>
 </div>
 
@@ -53,6 +43,12 @@
 
 <script>
   $(function() {
+    var resetFilter = $('<button class="btn btn-primary btn-sm ms-2" type="button">' +
+      '<i class="bi bi-eraser-fill"></i> Reset filter</button>')
+      .on('click', function() {
+        table.search('').draw();
+      });
+
     var table = $('#statsTable').DataTable({
       columnDefs: [
         {
@@ -65,18 +61,21 @@
         [{
           extend: 'colvis',
           columns: ':not(.noVis)',
-          className: 'btn-primary',
+          className: 'btn-primary btn-sm',
         }],
       autoWidth: false,
       lengthMenu: [20, 50, 250, 500, { label: 'All', value: -1 }],
       stateSave: true,
+      language: {
+        search: 'Filter:',
+      },
+      layout: {
+        topStart: ['pageLength', 'buttons'],
+        topEnd: ['search', resetFilter],
+      },
     });
 
-    table.buttons(0,0).container().prependTo($('#oxButtons'));
+    table.buttons(0,0).container().addClass('ms-2');
     table.buttons(0,0).nodes().removeClass('btn-secondary');
-
-    $('#resetSearch').on('click', function() {
-        table.search('').draw();
-    });
   });
 </script>

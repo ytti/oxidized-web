@@ -19,6 +19,11 @@
               <a class="nav-link<%= ' active' if stats_page %>" aria-current="<%= stats_page ? 'page' : 'false' %>"
                  href="<%= url_for('/nodes/stats') %>">Stats</a>
             </li>
+            <li class="nav-item">
+              <% admin_page = request.path_info == '/admin' %>
+              <a class="nav-link<%= ' active' if admin_page %>" aria-current="<%= admin_page ? 'page' : 'false' %>"
+                 href="<%= url_for('/admin') %>">Admin</a>
+            </li>
           </ul>
           <form class="d-flex" role="search" action="<%= url_for('/nodes/conf_search') %>" method="post">
             <input class="form-control me-2" type="text" name="search_in_conf_textbox"
@@ -27,6 +32,10 @@
               <i class="bi bi-search"></i>
             </button>
           </form>
+          <button class="btn btn-outline-secondary ms-2" id="refresh-page" type="button" onclick="history.go();"
+                  title="Refresh page" aria-label="Refresh page">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
           <button class="btn btn-outline-secondary ms-2" id="theme-toggle" type="button" aria-label="Toggle theme">
             <i class="bi bi-moon-fill"></i>
           </button>
