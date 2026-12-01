@@ -13,7 +13,7 @@ module Oxidized
             else
               JSON.generate(@data)
             end
-          elsif (template == :text) || (params[:format] == 'text')
+          elsif (template == :text) || (params[:format] == 'text' && @data.is_a?(String))
             content_type :text
             @data
           else

@@ -98,6 +98,15 @@ describe Oxidized::API::WebApp do
       _(last_response.body).must_equal '["Node not found: sw12"]'
     end
 
+    it 'renders the html view for the format text' do
+      @nodes.expects(:version).with('sw5', nil).returns(@versions)
+
+      get '/node/version.text?node_full=sw5'
+      _(last_response.ok?).must_equal true
+      _(last_response.content_type).must_include 'text/html'
+      _(last_response.body).must_include 'id="versionsTable"'
+    end
+
     # The git outputs return a string when they cannot read the versions
     it 'shows an empty table when the output returns an error string' do
       @nodes.expects(:version).with('sw5', nil).returns('node not found')

@@ -48,6 +48,14 @@ describe Oxidized::API::WebApp do
       _(body).must_include 'href="/node/version?node_full=gr/oup1/sw9"'
       _(body).must_include 'href="/node/next/gr/oup1/sw9"'
     end
+
+    it 'renders the html view for the format text' do
+      get '/nodes.text'
+
+      _(last_response.ok?).must_equal true
+      _(last_response.content_type).must_include 'text/html'
+      _(last_response.body).must_include '<a href="/node/show/sw4">sw4</a>'
+    end
   end
 
   describe '/nodes/:filter/*' do

@@ -51,5 +51,22 @@ describe Oxidized::API::WebApp do
       _(body).must_include '<span class="visually-hidden">no_connection</span>'
       _(body).must_match(%r{<td(?=[^>]*\bclass="time")(?=[^>]*\bepoch="0")[^>]*>never</td>})
     end
+
+    it 'renders the html view for the format text' do
+      stats = mock('Oxidized::Node::Stats')
+      stats.stubs(:successes).returns(0)
+      stats.stubs(:failures).returns(0)
+      stats.stubs(:get).returns({})
+      node = mock('Oxidized::Node')
+      node.stubs(:name).returns('sw5')
+      node.stubs(:stats).returns(stats)
+      @nodes.stubs(:each).multiple_yields([node])
+
+      get '/nodes/stats.text'
+
+      _(last_response.ok?).must_equal true
+      _(last_response.content_type).must_include 'text/html'
+      _(last_response.body).must_include 'id="statsTable"'
+    end
   end
 end

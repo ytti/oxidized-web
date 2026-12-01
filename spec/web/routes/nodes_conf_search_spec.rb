@@ -69,6 +69,13 @@ describe Oxidized::API::WebApp do
       _(last_response.body).must_include 'Invalid regular expression'
     end
 
+    it 'renders the html view for the format text' do
+      post '/nodes/conf_search.text', search_in_conf_textbox: '['
+      _(last_response.status).must_equal 400
+      _(last_response.content_type).must_include 'text/html'
+      _(last_response.body).must_include 'Invalid regular expression'
+    end
+
     describe 'regexp timeout' do
       before do
         skip 'Regexp timeouts need Ruby >= 3.2' unless Regexp.respond_to?(:timeout)

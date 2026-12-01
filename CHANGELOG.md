@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Internal errors show an error page `Internal Server Error` instead of a debug page with backtrace. The error is logged in the oxidized log (@robertcheramy)
 
 ### Fixed
+- `/nodes.text`, `/nodes/stats.text`, `/nodes/conf_search.text` and `/node/version.text` render the HTML page instead of returning a 500, as their data cannot be shown as text (@robertcheramy)
 - `PUT /node/next` accepts a JSON body without the content type `application/json`, treats an empty body as no commit information and returns 400 on an invalid body instead of a 500 (@robertcheramy)
 - `/node/version` and `/node/version/diffs` no longer return a 500 when the git or gitcrypt output cannot read the versions of a node (e.g. a repository without a commit). The versions page shows an empty list, the diff page "No diff available", and `/node/version.json` returns `[]` instead of `["node not found"]` (@robertcheramy)
 - `hide_node_vars` also hides the vars in `/nodes.json` and `/nodes/<group|model>/<value>.json`; they were returned unfiltered before (@robertcheramy)
