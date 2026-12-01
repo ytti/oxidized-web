@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Update web libraries to the latest versions (@robertcheramy)
+- Nodes and stats pages: rename the table search to "Filter" and move the "Reset filter" button next to the filter box (@robertcheramy)
 - The gem only contains the files needed at runtime and the documentation (@robertcheramy)
 - Encode JSON output with the standard library instead of Sinatra's json helper (@robertcheramy)
 - Set dependency on Oxidized >= 0.38.0 to fix support for puma 8, and allow puma 8 (@robertcheramy)
