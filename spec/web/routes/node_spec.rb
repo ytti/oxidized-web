@@ -53,6 +53,25 @@ describe Oxidized::API::WebApp do
       _(last_response.content_type).must_match %r{^application/json}
       _(last_response.body).must_equal '["Node not found: sw12"]'
     end
+
+    it 'converts a non-UTF-8 configuration to UTF-8 in JSON' do
+      configuration = "hostname r\xE9seau\ndescription Liaison vers le b\xE2timent principal \xE0 l'\xE9tage\n".b
+      @nodes.expects(:fetch).with('sw42', nil).returns(configuration)
+
+      get '/node/fetch/sw42.json'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal(
+        ["hostname réseau\n", "description Liaison vers le bâtiment principal à l'étage\n"]
+      )
+    end
+
+    it 'returns a message instead of binary data in JSON' do
+      @nodes.expects(:fetch).with('sw42', nil).returns("\x00\x01\x02\xFF\xFE\x00".b)
+
+      get '/node/fetch/sw42.json'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal ['The text contains binary values - cannot display']
+    end
   end
 
   describe '/node/show/' do
@@ -141,6 +160,36 @@ describe Oxidized::API::WebApp do
 
       _(last_response.redirect?).must_equal true
       _(last_response.location).must_equal 'http://example.org/nodes'
+    end
+
+    it 'accepts a JSON body without the content type application/json' do
+      data = { 'user' => 'me', 'msg' => 'a & b = c' }
+      @nodes.expects(:next).with('sw42', data)
+
+      # default content type of curl -d
+      put '/node/next/sw42.json', data.to_json, 'CONTENT_TYPE' => 'application/x-www-form-urlencoded'
+
+      _(last_response.ok?).must_equal true
+      _(last_response.body).must_equal '["ok"]'
+    end
+
+    it 'passes no options with an empty body' do
+      @nodes.expects(:next).with('sw42', {})
+
+      put '/node/next/sw42.json', '', 'CONTENT_TYPE' => 'application/json'
+
+      _(last_response.ok?).must_equal true
+    end
+
+    ['{"user":', '[1]', '1', 'null', '"text"'].each do |body|
+      it "returns 400 with the invalid JSON body #{body}" do
+        @nodes.expects(:next).never
+
+        put '/node/next/sw42.json', body, 'CONTENT_TYPE' => 'application/json'
+
+        _(last_response.status).must_equal 400
+        _(last_response.body).must_equal '["Invalid JSON body"]'
+      end
     end
   end
 end

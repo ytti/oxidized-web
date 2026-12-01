@@ -9,11 +9,11 @@ module Oxidized
           if @json || (params[:format] == 'json')
             content_type :json
             if @data.is_a?(String)
-              JSON.generate(@data.lines)
+              JSON.generate(json_text(@data).lines)
             else
               JSON.generate(@data)
             end
-          elsif (template == :text) || (params[:format] == 'text')
+          elsif (template == :text) || (params[:format] == 'text' && @data.is_a?(String))
             content_type :text
             @data
           else
@@ -21,9 +21,21 @@ module Oxidized
           end
         end
 
-        def halt_node_not_found(node, template = :not_found)
+        def halt_node_not_found(node, template = :error)
           @data = "Node not found: #{node}"
           halt 404, out(template)
+        end
+
+        def halt_bad_request(message)
+          @data = message
+          halt 400, out(:error)
+        end
+
+        # JSON needs valid UTF-8: other encodings are converted, binary data
+        # is replaced by a message
+        def json_text(text)
+          utf8 = text.dup.force_encoding('UTF-8')
+          utf8.valid_encoding? ? utf8 : convert_to_utf8(text)
         end
 
         # checks if param ends with .json

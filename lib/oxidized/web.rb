@@ -16,6 +16,7 @@ module Oxidized
 
       def initialize(nodes, configuration)
         require 'oxidized/web/webapp'
+        logger.info "Oxidized-web #{WEB_VERSION} starting"
         @configuration = self.class.parse_configuration(configuration)
         WebApp.set :nodes, nodes
         WebApp.set :configuration, @configuration
@@ -32,13 +33,31 @@ module Oxidized
 
       def run
         @thread = Thread.new do
-          @server = Puma::Server.new @app
+          @server = Puma::Server.new @app, nil, self.class.puma_options
           addr = @configuration[:addr]
           port = @configuration[:port]
           @server.add_tcp_listener addr, port
           logger.info "Oxidized-web server listening on #{addr}:#{port}"
           @server.run.join
         end
+      end
+
+      # Puma shows the backtrace of errors that are not handled by the
+      # application (e.g. while writing the response) unless it runs in
+      # production. Log them and return only the HTTP status message.
+      def self.puma_options
+        {
+          environment: 'production',
+          lowlevel_error_handler: method(:puma_lowlevel_error)
+        }
+      end
+
+      # Puma also calls this on invalid requests (4xx) and on shutdown (503)
+      def self.puma_lowlevel_error(error, env, status)
+        env ||= {}
+        message = "Puma: #{env['REQUEST_METHOD']} #{env['PATH_INFO']}"
+        status >= 500 ? logger.error(message, error) : logger.warn(message, error)
+        [status, { 'content-type' => 'text/plain' }, [Rack::Utils::HTTP_STATUS_CODES[status] || 'Error']]
       end
 
       def self.parse_configuration(configuration)

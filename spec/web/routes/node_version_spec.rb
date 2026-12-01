@@ -97,6 +97,32 @@ describe Oxidized::API::WebApp do
       _(last_response.content_type).must_match %r{^application/json}
       _(last_response.body).must_equal '["Node not found: sw12"]'
     end
+
+    it 'renders the html view for the format text' do
+      @nodes.expects(:version).with('sw5', nil).returns(@versions)
+
+      get '/node/version.text?node_full=sw5'
+      _(last_response.ok?).must_equal true
+      _(last_response.content_type).must_include 'text/html'
+      _(last_response.body).must_include 'id="versionsTable"'
+    end
+
+    # The git outputs return a string when they cannot read the versions
+    it 'shows an empty table when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+
+      get '/node/version?node_full=sw5'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_match %r{<tbody>\s*</tbody>}
+    end
+
+    it 'returns an empty JSON list when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+
+      get '/node/version.json?node_full=sw5'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_equal '[]'
+    end
   end
 
   describe 'get /node/version/view.?:format?' do
@@ -165,6 +191,29 @@ describe Oxidized::API::WebApp do
       _(last_response.body).must_equal '["text &/<> \n"," ascii;"]'
     end
 
+    it 'converts a non-UTF-8 configuration to UTF-8 in json-format' do
+      configuration = "hostname r\xE9seau\ndescription Liaison vers le b\xE2timent principal \xE0 l'\xE9tage\n".b
+      @nodes.expects(:get_version).with('sw5', nil, 'c8aa93cab5').returns(configuration)
+      get '/node/version/view?node=sw5&group=&oid=c8aa93cab5&epoch=1738781340&num=2&format=json'
+
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal(
+        ["hostname réseau\n", "description Liaison vers le bâtiment principal à l'étage\n"]
+      )
+    end
+
+    it 'returns 400 when oid is missing' do
+      @nodes.expects(:get_version).never
+
+      get '/node/version/view?node=sw5&group='
+      _(last_response.status).must_equal 400
+      _(last_response.body).must_include '<div class="alert alert-warning">Missing parameter oid</div>'
+
+      get '/node/version/view.json?node=sw5&oid='
+      _(last_response.status).must_equal 400
+      _(last_response.body).must_equal '["Missing parameter oid"]'
+    end
+
     it 'returns 200 when group param is absent (no NoMethodError)' do
       @nodes.expects(:get_version).with('sw5', nil, 'c8aa93cab5').returns('Old configuration of sw5')
 
@@ -179,6 +228,22 @@ describe Oxidized::API::WebApp do
       get '/node/version/view?node=sw12&oid=c8aa93cab5&epoch=1738781340&num=2'
       _(last_response.status).must_equal 404
       _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
+    end
+
+    it 'returns 404 when the output returns no version' do
+      @nodes.expects(:get_version).with('sw5', nil, 'C006').returns(nil)
+
+      get '/node/version/view?node=sw5&oid=C006'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_include '<div class="alert alert-warning">Version not found: C006</div>'
+    end
+
+    it 'returns 404 in JSON when the output returns no version' do
+      @nodes.expects(:get_version).with('sw5', nil, 'C006').returns(nil)
+
+      get '/node/version/view.json?node=sw5&oid=C006'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal '["Version not found: C006"]'
     end
   end
 
@@ -296,6 +361,24 @@ describe Oxidized::API::WebApp do
       _(last_response.body).wont_include ' selected'
     end
 
+    it 'shows "No diff available" when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+      @nodes.expects(:get_diff).with('sw5', nil, 'C006', nil).returns('no diffs')
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=1'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
+    end
+
+    it 'shows "No diff available" with oid2 when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+      @nodes.expects(:get_diff).never
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=1&oid2=C003'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
+    end
+
     it 'passes nil group to get_diff for ungrouped nodes' do
       @versions = [
         { oid: "C006", time: Time.parse("2025-02-05 19:49:00 +0100") },
@@ -319,6 +402,15 @@ describe Oxidized::API::WebApp do
       get '/node/version/diffs?node=sw12&oid=C006&epoch=1738781340&num=2'
       _(last_response.status).must_equal 404
       _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
+    end
+
+    it 'returns 400 when oid is missing' do
+      @nodes.expects(:version).never
+      @nodes.expects(:get_diff).never
+
+      get '/node/version/diffs?node=sw5&group='
+      _(last_response.status).must_equal 400
+      _(last_response.body).must_include '<div class="alert alert-warning">Missing parameter oid</div>'
     end
   end
 end

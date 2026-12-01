@@ -13,7 +13,6 @@ module Oxidized
           # and extract the optional ".json" with route_parse
           app.get '/nodes/:filter/*' do
             value, @json = route_parse params[:splat].first
-            mtime_from_versions = settings.configuration[:mtime_from_versions]
             @data = nodes.list.select do |node|
               next unless node[params[:filter].to_sym] == value ||
                           (
@@ -22,31 +21,14 @@ module Oxidized
                             value.to_sym == :default
                           )
 
-              node[:status] = 'never'
-              node[:time]   = 'never'
-              node[:group]  = 'default' unless node[:group]
-              if node[:last]
-                node[:status] = node[:last][:status]
-                node[:time]   = node[:last][:end]
-              end
-              assign_mtime_from_versions(node) if mtime_from_versions
-              node
+              node_list_entry node
             end
             out :nodes
           end
 
           app.get '/nodes.?:format?' do
-            mtime_from_versions = settings.configuration[:mtime_from_versions]
             @data = nodes.list.map do |node|
-              node[:status] = 'never'
-              node[:time]   = 'never'
-              node[:group]  = 'default' unless node[:group]
-              if node[:last]
-                node[:status] = node[:last][:status]
-                node[:time]   = node[:last][:end]
-              end
-              assign_mtime_from_versions(node) if mtime_from_versions
-              node
+              node_list_entry node
             end
             out :nodes
           end
@@ -61,13 +43,13 @@ module Oxidized
             # preserve the existing case-sensitive default; the search form sends
             # 'off' (via a hidden field) when the checkbox is unticked
             @case_sensitive_search = params[:search_case_sensitive_checkbox] != 'off'
-            # snippets returned per node; 0 returns all of them
+            # snippets returned per node
             @max_matches = conf_search_max_matches params[:search_max_matches]
             # restrict the search to one node (by full_name) and return all of
             # its snippets; @max_matches is kept for the search form
             @search_node = params[:search_node].to_s
             @search_node = nil if @search_node.empty?
-            limit = @search_node ? 0 : @max_matches
+            limit = @search_node ? Helpers::ConfSearch::CONF_SEARCH_MAX_HITS : @max_matches
             @nodes_match = []
             begin
               pattern = @regex_search ? @search_term : Regexp.escape(@search_term)
@@ -80,6 +62,10 @@ module Oxidized
             unless @error || @search_term.empty?
               begin
                 @nodes_match = conf_search_nodes regexp, limit, @search_node
+              rescue Helpers::ConfSearch::SearchTimeoutError
+                @nodes_match = []
+                @error = "The search took longer than #{settings.conf_search_timeout} seconds " \
+                         'and was aborted, please narrow it down'
               rescue StandardError => e
                 raise unless regexp_timeout_error? e
 

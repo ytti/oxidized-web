@@ -126,6 +126,26 @@ describe Oxidized::API::WebApp do
       end
     end
 
+    describe "without vars" do
+      it "shows a node with vars nil" do
+        app.set(:configuration, { hide_node_vars: %w[enable] })
+        @serialized_node[:vars] = nil
+
+        get '/node/show/sw5'
+        _(last_response.ok?).must_equal true
+        _(last_response.body).must_include "&quot;vars&quot;: null"
+      end
+
+      it "returns vars nil in JSON" do
+        app.set(:configuration, { hide_node_vars: %w[enable] })
+        @serialized_node[:vars] = nil
+
+        get '/node/show/sw5.json'
+        _(last_response.ok?).must_equal true
+        _(JSON.parse(last_response.body)['vars']).must_be_nil
+      end
+    end
+
     describe "HTML escaping" do
       it "escapes HTML special characters in var values" do
         app.set(:configuration, { hide_node_vars: [] })

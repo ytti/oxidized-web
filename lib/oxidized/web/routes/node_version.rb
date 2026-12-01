@@ -23,12 +23,15 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found @node
             end
+            # The git outputs return an error string instead of a list of versions
+            @data = [] unless @data.is_a?(Array)
             out :versions
           end
 
           # show the blob of a version
           app.get '/node/version/view.?:format?' do
             node, @json = route_parse :node
+            halt_bad_request 'Missing parameter oid' if params[:oid].to_s.empty?
             @info = {
               node: node,
               group: params[:group] || '',
@@ -42,6 +45,10 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found node
             end
+            if the_data.nil?
+              @data = "Version not found: #{@info[:oid]}"
+              halt 404, out(:error)
+            end
             @data = %w[json text].include?(params[:format]) ? the_data : convert_to_utf8(the_data)
             out :version
           end
@@ -49,6 +56,7 @@ module Oxidized
           # show diffs between 2 version
           app.get '/node/version/diffs' do
             node, @json = route_parse :node
+            halt_bad_request 'Missing parameter oid' if params[:oid].to_s.empty?
             @data = nil
             @info = { node: node,
                       group: params[:group] || '',
@@ -62,6 +70,7 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found node
             end
+            @versions = [] unless @versions.is_a?(Array)
             @base = diff_base_version @versions, @info[:oid], params[:oid2]
             # Without oid2, oxidized diffs against the previous version itself
             if params[:oid2].nil?

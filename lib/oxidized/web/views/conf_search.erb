@@ -61,7 +61,7 @@
         <select class="form-select form-select-sm d-inline-block w-auto" id="conf-search-max-matches"
                 name="search_max_matches">
           <% conf_search_max_matches_options.each do |n| %>
-            <option value="<%= n %>"<%= ' selected' if n == @max_matches %>><%= n.zero? ? 'all' : n %></option>
+            <option value="<%= n %>"<%= ' selected' if n == @max_matches %>><%= n %></option>
           <% end %>
         </select>
       </div>
@@ -115,6 +115,12 @@
                       show all <%= x[:match_count] %> in <%= x[:node] %>
                     </button>
                   </form>
+                <% end %>
+                <% if x[:truncated] %>
+                  <div class="text-body-secondary">
+                    The search stopped after
+                    <%= Oxidized::API::Helpers::ConfSearch::CONF_SEARCH_MAX_HITS %> matches in this configuration.
+                  </div>
                 <% end %>
               </td>
             </tr>
