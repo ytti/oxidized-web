@@ -143,6 +143,7 @@ see any errors.
 Update CHANGELOG.md:
 - review it.
 - add release notes.
+- remove empty sections.
 - look into the next Milestone and inform about important issues planned for
   next release.
 - set the new version (replace `[Unreleased]` with `[0.xx.yy – 202Y-MM-DD]`)
@@ -199,7 +200,14 @@ Add
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
 ### Fixed
+
+### Security
+
 
 ```
 And push to github

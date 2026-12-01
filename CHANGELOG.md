@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
 ## [0.19.0 – 2026-12-01]
 This release replaces the HAML templates with ERB templates that escape HTML by default and fixes several security issues (XSS, ReDoS in the config search, leaking node vars). The config search shows matching lines with context, the user interface has been reworked, and Ruby 3.0 and 3.1 are deprecated. Many API errors now return 400 or 404 instead of a 500; API clients should check the changes below.
 
