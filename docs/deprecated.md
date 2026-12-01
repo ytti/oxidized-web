@@ -5,7 +5,7 @@ Please migrate to the replacement before the planned removal.
 
 | Deprecated                                    | Since      | Planned removal | Replacement               |
 |-----------------------------------------------|------------|-----------------|---------------------------|
-| [Ruby 3.0 and Ruby 3.1](#ruby-30-and-ruby-31) | unreleased | June 2028       | Ruby >= 3.2               |
+| [Ruby 3.0 and Ruby 3.1](#ruby-30-and-ruby-31) | 0.19.0     | June 2028       | Ruby >= 3.2               |
 | [Configuration `rest`](#configuration-rest)   | 0.16.0     | April 2027      | `extensions.oxidized-web` |
 
 ## Ruby 3.0 and Ruby 3.1

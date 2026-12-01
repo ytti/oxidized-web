@@ -52,9 +52,14 @@
     var table = $('#statsTable').DataTable({
       columnDefs: [
         {
-          /* do not permit to hide Name and Last Status */
-          targets: [0,5],
+          /* do not permit to hide Name */
+          target: 0,
           className: 'noVis'
+        },
+        {
+          /* do not permit to hide Last Status, center it */
+          target: 5,
+          className: 'noVis dt-center'
         },
       ],
       buttons:

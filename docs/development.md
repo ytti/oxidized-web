@@ -108,8 +108,6 @@ Review [deprecated.md](deprecated.md):
   remove them from deprecated.md. Document the removal in CHANGELOG.md.
 - Check that deprecations introduced since the last release are listed, and
   replace `unreleased` in the column "Since" with the version to be released.
-  To find them, search the changes for "deprecat":
-  `git diff 0.xx.yy | grep -i deprecat`.
 - Check that the planned removal dates are still accurate, and coordinated
   with oxidized where needed.
 
@@ -117,7 +115,7 @@ Review [deprecated.md](deprecated.md):
 ```
 bundle outdated
 bundle update
-bundle outaded
+bundle outdated
 ```
 
 Test again after updating!
