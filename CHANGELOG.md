@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Update web libraries to the latest versions (@robertcheramy)
 - Nodes and stats pages: rename the table search to "Filter" and move the "Reset filter" button next to the filter box (@robertcheramy)
 - Nodes and stats pages: move the "Column visibility" button into the table controls, next to the page length (@robertcheramy)
+- Move the "Refresh page" button into the navigation bar, next to the theme toggle, as an icon without text (@robertcheramy)
 - Move the button "Reload node list from source backend" from the nodes page to a new admin page (@robertcheramy)
 - The gem only contains the files needed at runtime and the documentation (@robertcheramy)
 - Encode JSON output with the standard library instead of Sinatra's json helper (@robertcheramy)

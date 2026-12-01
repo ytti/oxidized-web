@@ -65,6 +65,15 @@ describe Oxidized::API::WebApp do
       _(last_response.body).must_match stats_link
     end
 
+    it 'shows the refresh button next to the theme toggle on every page' do
+      get '/admin'
+
+      body = last_response.body
+      _(body).must_match(/<button[^>]*id="refresh-page"[^>]*onclick="history.go\(\);"/)
+      _(body.index('id="refresh-page"')).must_be :<, body.index('id="theme-toggle"')
+      _(body).wont_include 'Refresh page</button>'
+    end
+
     it 'marks the admin menu entry as active on the admin page only' do
       admin_link = %r{<a(?=[^>]*\bhref="/admin")(?=[^>]*\bclass="nav-link active")[^>]*>Admin</a>}
 
