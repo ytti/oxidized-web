@@ -23,6 +23,8 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found @node
             end
+            # The git outputs return an error string instead of a list of versions
+            @data = [] unless @data.is_a?(Array)
             out :versions
           end
 
@@ -64,6 +66,7 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found node
             end
+            @versions = [] unless @versions.is_a?(Array)
             @base = diff_base_version @versions, @info[:oid], params[:oid2]
             # Without oid2, oxidized diffs against the previous version itself
             if params[:oid2].nil?

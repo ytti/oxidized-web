@@ -97,6 +97,23 @@ describe Oxidized::API::WebApp do
       _(last_response.content_type).must_match %r{^application/json}
       _(last_response.body).must_equal '["Node not found: sw12"]'
     end
+
+    # The git outputs return a string when they cannot read the versions
+    it 'shows an empty table when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+
+      get '/node/version?node_full=sw5'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_match %r{<tbody>\s*</tbody>}
+    end
+
+    it 'returns an empty JSON list when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+
+      get '/node/version.json?node_full=sw5'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_equal '[]'
+    end
   end
 
   describe 'get /node/version/view.?:format?' do
@@ -317,6 +334,24 @@ describe Oxidized::API::WebApp do
       _(last_response.ok?).must_equal true
       _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
       _(last_response.body).wont_include ' selected'
+    end
+
+    it 'shows "No diff available" when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+      @nodes.expects(:get_diff).with('sw5', nil, 'C006', nil).returns('no diffs')
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=1'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
+    end
+
+    it 'shows "No diff available" with oid2 when the output returns an error string' do
+      @nodes.expects(:version).with('sw5', nil).returns('node not found')
+      @nodes.expects(:get_diff).never
+
+      get '/node/version/diffs?node=sw5&oid=C006&epoch=1738781340&num=1&oid2=C003'
+      _(last_response.status).must_equal 200
+      _(last_response.body).must_include "<div class=\"diffs_new\"><div>No diff available</div></div>"
     end
 
     it 'passes nil group to get_diff for ungrouped nodes' do
