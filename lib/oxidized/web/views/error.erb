@@ -7,6 +7,6 @@
 </div>
 <div class="row">
   <div class="col-lg-6">
-    <div class="alert alert-warning"><%= @data %></div>
+    <div class="alert <%= server_error? ? 'alert-danger' : 'alert-warning' %>"><%= @data %></div>
   </div>
 </div>

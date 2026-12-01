@@ -16,9 +16,16 @@ module Oxidized
     require 'oxidized/web/routes/node_version'
 
     class WebApp < Sinatra::Base
+      include SemanticLogger::Loggable
+
       helpers Sinatra::UrlForHelper, Helpers::ConfSearch, Helpers::Formatting, Helpers::NodeList,
               Helpers::Output, Helpers::Stats, Helpers::Url, Helpers::Versions
       set :public_folder, proc { File.join(root, 'public') }
+      # No debug page with backtrace and request headers on errors even when Sinatra
+      # runs in development mode (APP_ENV is not set). Errors are logged by
+      # the error block below instead.
+      set :show_exceptions, false
+      set :dump_errors, false
       # <%= escapes HTML, <%== outputs it unescaped
       set :erb, { escape_html: true }
       # Timeout in seconds for the config search regexp, to protect against
@@ -47,6 +54,21 @@ module Oxidized
       end
 
       register Routes::Nodes, Routes::Node, Routes::NodeVersion
+
+      error do
+        boom = env['sinatra.error']
+        logger.error "#{request.request_method} #{request.path}", boom
+        @data = 'Internal Server Error'
+        begin
+          content_type :html
+          out(:error)
+        rescue StandardError => e
+          # An exception here would reach puma, which shows the backtrace
+          logger.error 'Rendering the error page failed', e
+          content_type :text
+          @data
+        end
+      end
 
       private
 

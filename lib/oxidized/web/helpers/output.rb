@@ -21,14 +21,14 @@ module Oxidized
           end
         end
 
-        def halt_node_not_found(node, template = :not_found)
+        def halt_node_not_found(node, template = :error)
           @data = "Node not found: #{node}"
           halt 404, out(template)
         end
 
         def halt_bad_request(message)
           @data = message
-          halt 400, out(:not_found)
+          halt 400, out(:error)
         end
 
         # JSON needs valid UTF-8: other encodings are converted, binary data

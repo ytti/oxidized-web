@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Show the column "Total Runs" on the stats page by default (@robertcheramy)
 - Remove the `X-UA-Compatible` meta tag (@robertcheramy)
 - Log the oxidized-web version at startup (@robertcheramy)
+- Internal errors show an error page `Internal Server Error` instead of a debug page with backtrace. The error is logged in the oxidized log (@robertcheramy)
 
 ### Fixed
 - `hide_node_vars` also hides the vars in `/nodes.json` and `/nodes/<group|model>/<value>.json`; they were returned unfiltered before (@robertcheramy)
