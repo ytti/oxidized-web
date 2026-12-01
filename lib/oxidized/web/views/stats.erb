@@ -68,7 +68,7 @@
         [{
           extend: 'colvis',
           columns: ':not(.noVis)',
-          className: 'btn-primary',
+          className: 'btn-primary btn-sm',
         }],
       autoWidth: false,
       lengthMenu: [20, 50, 250, 500, { label: 'All', value: -1 }],
@@ -77,11 +77,12 @@
         search: 'Filter:',
       },
       layout: {
+        topStart: ['pageLength', 'buttons'],
         topEnd: ['search', resetFilter],
       },
     });
 
-    table.buttons(0,0).container().prependTo($('#oxButtons'));
+    table.buttons(0,0).container().addClass('ms-2');
     table.buttons(0,0).nodes().removeClass('btn-secondary');
   });
 </script>
