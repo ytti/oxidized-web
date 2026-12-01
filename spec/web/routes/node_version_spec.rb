@@ -229,6 +229,22 @@ describe Oxidized::API::WebApp do
       _(last_response.status).must_equal 404
       _(last_response.body).must_include '<div class="alert alert-warning">Node not found: sw12</div>'
     end
+
+    it 'returns 404 when the output returns no version' do
+      @nodes.expects(:get_version).with('sw5', nil, 'C006').returns(nil)
+
+      get '/node/version/view?node=sw5&oid=C006'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_include '<div class="alert alert-warning">Version not found: C006</div>'
+    end
+
+    it 'returns 404 in JSON when the output returns no version' do
+      @nodes.expects(:get_version).with('sw5', nil, 'C006').returns(nil)
+
+      get '/node/version/view.json?node=sw5&oid=C006'
+      _(last_response.status).must_equal 404
+      _(last_response.body).must_equal '["Version not found: C006"]'
+    end
   end
 
   describe 'get /node/version/diffs' do

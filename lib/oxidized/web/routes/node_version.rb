@@ -45,6 +45,10 @@ module Oxidized
             rescue NodeNotFound
               halt_node_not_found node
             end
+            if the_data.nil?
+              @data = "Version not found: #{@info[:oid]}"
+              halt 404, out(:error)
+            end
             @data = %w[json text].include?(params[:format]) ? the_data : convert_to_utf8(the_data)
             out :version
           end
