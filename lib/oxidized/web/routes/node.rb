@@ -39,7 +39,17 @@ module Oxidized
           # use this to attach author/email/message to commit
           app.put '/node/next/?*?/:node' do
             node, @json = route_parse :node
-            opt = JSON.parse request.body.read
+            body = request.body
+            # Without the content type application/json, rack has already
+            # read the body as form data
+            body.rewind if body.respond_to?(:rewind)
+            body = body&.read.to_s
+            opt = begin
+              body.strip.empty? ? {} : JSON.parse(body)
+            rescue JSON::ParserError
+              nil
+            end
+            halt_bad_request 'Invalid JSON body' unless opt.is_a?(Hash)
             begin
               nodes.next node, opt
             rescue NodeNotFound
