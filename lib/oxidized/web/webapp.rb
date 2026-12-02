@@ -38,6 +38,12 @@ module Oxidized
       # the matches, so it cannot interrupt a single slow regexp match.
       set :conf_search_timeout, 30
 
+      if ENV["BASIC_AUTH_USERNAME"] && ENV["BASIC_AUTH_PASSWORD"]
+        use Rack::Auth::Basic, "Restricted Area" do |username, password|
+          username == ENV["BASIC_AUTH_USERNAME"] and password == ENV["BASIC_AUTH_PASSWORD"]
+        end
+      end
+
       get '/' do
         redirect url_for('/nodes')
       end
