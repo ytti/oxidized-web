@@ -20,7 +20,7 @@ This release needs oxidized >= 1.0.0 (`Oxidized::Extensions::API`).
 ### Deprecated
 
 ### Removed
-- `/reload?node=<node>` no longer reloads a single node from the source: oxidized only reloads the whole node list. The parameter `node` is ignored (@robertcheramy)
+- `/reload?node=<node>` no longer reloads a single node from the source: oxidized only reloads the whole node list. The parameter `node` is ignored and logs a warning (@robertcheramy)
 - `Oxidized::API::Web.parse_legacy_configuration` and `parse_new_configuration`: oxidized converts the deprecated `rest` configuration itself (@robertcheramy)
 
 ### Fixed

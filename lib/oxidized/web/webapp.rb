@@ -53,6 +53,7 @@ module Oxidized
       end
 
       get '/reload.?:format?' do
+        logger.warn '/reload: the parameter node is ignored, the whole list of nodes is reloaded' if params[:node]
         api.reload_source
         @data = 'reloaded list of nodes'
         out

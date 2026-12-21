@@ -24,6 +24,7 @@ describe Oxidized::API::WebApp do
     end
 
     it 'reloads the list of nodes' do
+      Oxidized::API::WebApp.logger.expects(:warn).never
       @api.expects(:reload_source).with
 
       get '/reload.json'
@@ -32,7 +33,8 @@ describe Oxidized::API::WebApp do
       _(JSON.parse(last_response.body)).must_equal ['reloaded list of nodes']
     end
 
-    it 'reloads all nodes when a node is given' do
+    it 'reloads all nodes and logs a warning when a node is given' do
+      Oxidized::API::WebApp.logger.expects(:warn).with(regexp_matches(/parameter node is ignored/))
       @api.expects(:reload_source).with
 
       get '/reload.json?node=sw5'
