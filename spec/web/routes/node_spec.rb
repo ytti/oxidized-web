@@ -112,6 +112,26 @@ describe Oxidized::API::WebApp do
       _(JSON.parse(last_response.body)).must_equal ['output Oxidized::Output::Http does not support fetch']
     end
 
+    it 'returns 400 as text when the node exists in several groups' do
+      @api.expects(:stored_config).with('sw42', group: nil).raises(Oxidized::NodeNotFound, 'no node without group')
+      @api.expects(:stored_config).with('sw42', group: :any).raises(Oxidized::AmbiguousNode, 'specify the group')
+
+      get '/node/fetch/sw42'
+      _(last_response.status).must_equal 400
+      _(last_response.content_type).must_match %r{^text/plain}
+      _(last_response.body).must_equal 'specify the group'
+    end
+
+    it 'returns 501 as text when the output does not support fetch' do
+      @api.expects(:stored_config).with('sw42', group: nil)
+          .raises(Oxidized::NotSupported, 'output Oxidized::Output::Http does not support fetch')
+
+      get '/node/fetch/sw42'
+      _(last_response.status).must_equal 501
+      _(last_response.content_type).must_match %r{^text/plain}
+      _(last_response.body).must_equal 'output Oxidized::Output::Http does not support fetch'
+    end
+
     it 'returns a message instead of binary data in JSON' do
       @api.expects(:stored_config).with('sw42', group: nil).returns("\x00\x01\x02\xFF\xFE\x00".b)
 

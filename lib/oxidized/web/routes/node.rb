@@ -19,6 +19,12 @@ module Oxidized
             rescue Oxidized::ConfigNotFound
               @data = "No configuration stored for #{node}"
               halt 404, out(:text)
+            rescue Oxidized::AmbiguousNode => e
+              @data = e.message
+              halt 400, out(:text)
+            rescue Oxidized::NotSupported => e
+              @data = e.message
+              halt 501, out(:text)
             end
             out :text
           end
