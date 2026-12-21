@@ -83,6 +83,11 @@ not available with `rest`, such as `vhosts` and `hide_node_vars`.
 
 See [Configuration](configuration.md).
 
+Since oxidized-web needs oxidized >= 1.0.0, `rest` with a port only (e.g.
+`rest: 8888`) listens on `127.0.0.1` (the default of `listen`). Before, it
+listened on all interfaces. To keep listening on all interfaces, migrate to
+`extensions.oxidized-web` with `listen: '[::]'` or `listen: 0.0.0.0`.
+
 oxidized deprecated `rest` in version 0.33.0 and plans to remove it in April
 2027. oxidized converts `rest` into the configuration of
 `extensions.oxidized-web`, so oxidized-web has no code specific to `rest`.
