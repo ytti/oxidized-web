@@ -12,7 +12,7 @@ This release needs oxidized >= 1.0.0 (`Oxidized::Extensions::API`).
 
 ### Changed
 - Use the extension API of oxidized (`Oxidized::Extensions::API`) instead of its internal node list (@robertcheramy)
-- The path of a node in a URL is its full name: without a group, the node without group is used, else the node in any group. When the node name only exists in several groups, it returns 400 with an error message, except `/node/next/<node>`, which queues the node in every group. The config search and `mtime_from_versions` read each node in its own group (@robertcheramy)
+- The path of a node in a URL is its full name: without a group, the node without group is used, else the node in any group. When the node name only exists in several groups, it returns 400 with an error message, except `/node/next/<node>`, which then queues the node in every group. The config search and `mtime_from_versions` read each node in its own group (@robertcheramy)
 - `/node/fetch` returns 404 with "No configuration stored" for a node without a stored configuration, `/node/version/view` returns 404 for an unknown version (the output git used to return the text "version not found" with 200), and 501 when the output does not support the request (@robertcheramy)
 - `/nodes/stats`: the nodes are listed by their full name (`group/name`), so that nodes with the same name in several groups are all shown. `/nodes/stats.json` returns the counters, the history and the mtimes of each node instead of an unusable object description (@robertcheramy)
 

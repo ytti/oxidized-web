@@ -156,11 +156,29 @@ describe Oxidized::API::WebApp do
     it 'marks a node to be reloaded, then redirects to /nodes' do
       # Don't know why the method has been called Nodes#next...
       # This is for reloading the node configuration
-      @api.expects(:trigger_backup).with('sw42', group: :any)
+      @api.expects(:trigger_backup).with('sw42', group: nil)
       get '/node/next/sw42'
 
       _(last_response.redirect?).must_equal true
       _(last_response.location).must_equal 'http://example.org/nodes'
+    end
+
+    it 'marks the node in every group when no node without group exists' do
+      @api.expects(:trigger_backup).with('sw42', group: nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw42\'')
+      @api.expects(:trigger_backup).with('sw42', group: :any)
+      get '/node/next/sw42.json'
+
+      _(last_response.ok?).must_equal true
+    end
+
+    it 'marks the node in every group with put when no node without group exists' do
+      @api.expects(:trigger_backup).with('sw42', group: nil, user: 'me')
+          .raises(Oxidized::NodeNotFound, 'unable to find \'sw42\'')
+      @api.expects(:trigger_backup).with('sw42', group: :any, user: 'me')
+
+      put '/node/next/sw42.json', { 'user' => 'me' }.to_json, 'CONTENT_TYPE' => 'application/json'
+
+      _(last_response.ok?).must_equal true
     end
 
     it 'marks a node of a group to be reloaded' do
@@ -171,6 +189,7 @@ describe Oxidized::API::WebApp do
     end
 
     it 'returns 404 with an error message when the node is not found' do
+      @api.expects(:trigger_backup).with('sw12', group: nil).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
       @api.expects(:trigger_backup).with('sw12', group: :any).raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
 
       get '/node/next/sw12'
@@ -180,7 +199,10 @@ describe Oxidized::API::WebApp do
 
     it 'returns 404 with a JSON error message when the node is not found with put' do
       data = { 'user' => 'me' }
-      @api.expects(:trigger_backup).with('sw12', group: :any, user: 'me').raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+      @api.expects(:trigger_backup).with('sw12', group: nil, user: 'me')
+          .raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
+      @api.expects(:trigger_backup).with('sw12', group: :any, user: 'me')
+          .raises(Oxidized::NodeNotFound, 'unable to find \'sw12\'')
 
       put '/node/next/sw12.json', data.to_json, "CONTENT_TYPE" => "application/json"
       _(last_response.status).must_equal 404
@@ -189,7 +211,7 @@ describe Oxidized::API::WebApp do
     end
 
     it 'returns ok when requiring json' do
-      @api.expects(:trigger_backup).with('sw42', group: :any)
+      @api.expects(:trigger_backup).with('sw42', group: nil)
       get '/node/next/sw42.json'
 
       _(last_response.ok?).must_equal true
@@ -204,7 +226,7 @@ describe Oxidized::API::WebApp do
         'message' => 'minitest, rack/test & mock simply rock',
         'from' => 'unused variable!'
       }
-      @api.expects(:trigger_backup).with('sw42', group: :any, user: 'me', email: 'me@example.com',
+      @api.expects(:trigger_backup).with('sw42', group: nil, user: 'me', email: 'me@example.com',
                                                  from: 'unused variable!')
 
       put '/node/next/sw42.json', data.to_json, "CONTENT_TYPE" => "application/json"
@@ -231,7 +253,7 @@ describe Oxidized::API::WebApp do
 
     it 'accepts a JSON body without the content type application/json' do
       data = { 'user' => 'me', 'msg' => 'a & b = c' }
-      @api.expects(:trigger_backup).with('sw42', group: :any, user: 'me', msg: 'a & b = c')
+      @api.expects(:trigger_backup).with('sw42', group: nil, user: 'me', msg: 'a & b = c')
 
       # default content type of curl -d
       put '/node/next/sw42.json', data.to_json, 'CONTENT_TYPE' => 'application/x-www-form-urlencoded'
@@ -241,7 +263,7 @@ describe Oxidized::API::WebApp do
     end
 
     it 'passes no options with an empty body' do
-      @api.expects(:trigger_backup).with('sw42', group: :any)
+      @api.expects(:trigger_backup).with('sw42', group: nil)
 
       put '/node/next/sw42.json', '', 'CONTENT_TYPE' => 'application/json'
 

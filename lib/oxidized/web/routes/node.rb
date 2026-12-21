@@ -24,14 +24,14 @@ module Oxidized
           end
 
           # URL: /node/next/<group>/<node>[.json]
-          # <group> is optional. If no group is given, the node is queued in
-          # every group
+          # <group> is optional. Without group, the node without group is
+          # queued, else the node in every group
           # .json is optional. If given, will return 'ok'
           # if not, it redirects to /nodes
           app.get '/node/next/?*?/:node' do
             node, @json = route_parse :node
             begin
-              api.trigger_backup node, group: splat_group || :any
+              with_url_group(splat_group) { |g| api.trigger_backup node, group: g }
             rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
@@ -56,7 +56,7 @@ module Oxidized
             halt_bad_request 'Invalid JSON body' unless opt.is_a?(Hash)
             opt = opt.slice('user', 'email', 'msg', 'from').transform_keys(&:to_sym)
             begin
-              api.trigger_backup node, group: splat_group || :any, **opt
+              with_url_group(splat_group) { |g| api.trigger_backup node, group: g, **opt }
             rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
