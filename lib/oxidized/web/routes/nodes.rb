@@ -13,7 +13,7 @@ module Oxidized
           # and extract the optional ".json" with route_parse
           app.get '/nodes/:filter/*' do
             value, @json = route_parse params[:splat].first
-            @data = nodes.list.select do |node|
+            @data = api.nodes.select do |node|
               next unless node[params[:filter].to_sym] == value ||
                           (
                             params[:filter].to_sym == :group &&
@@ -27,7 +27,7 @@ module Oxidized
           end
 
           app.get '/nodes.?:format?' do
-            @data = nodes.list.map do |node|
+            @data = api.nodes.map do |node|
               node_list_entry node
             end
             out :nodes
@@ -85,9 +85,9 @@ module Oxidized
           end
 
           app.get '/nodes/stats.?:format?' do
-            @data = {}
-            nodes.each do |node|
-              @data[node.name] = node.stats
+            # keyed by the full name, as a node name may exist in several groups
+            @data = api.node_stats.to_h do |stats|
+              [[stats[:group], stats[:name]].compact.join('/'), stats.slice(:counter, :history, :mtimes)]
             end
             out :stats
           end

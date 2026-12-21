@@ -26,12 +26,11 @@ module Oxidized
         # most +limit+ snippets each
         def conf_search_nodes(regexp, limit, search_node = nil)
           @conf_search_deadline = conf_search_clock + settings.conf_search_timeout
-          nodes.list.filter_map do |n|
+          api.nodes.filter_map do |n|
             next if search_node && n[:full_name] != search_node
 
             check_conf_search_deadline
-            config = nodes.fetch n[:name], n[:group]
-            # no config available (e.g. output file returns nil)
+            config = stored_config_or_nil n
             next unless config
 
             # binary configs cannot be searched
@@ -47,6 +46,15 @@ module Oxidized
               match_count: matches.length, truncated: truncated,
               matches: matches.first(limit) }
           end
+        end
+
+        # The stored configuration of the node, nil if there is none (e.g. not
+        # yet backed up, not supported by the output or removed from the source
+        # in the meantime)
+        def stored_config_or_nil(node)
+          api.stored_config(node[:name], group: node[:group])
+        rescue Oxidized::NodeNotFound, Oxidized::ConfigNotFound, Oxidized::NotSupported
+          nil
         end
 
         # Keyword arguments for Regexp.new setting the match timeout.

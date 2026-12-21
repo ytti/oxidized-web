@@ -19,14 +19,23 @@ describe Oxidized::API::WebApp do
 
   describe '/reload' do
     before do
-      @nodes = mock('Oxidized::Nodes')
-      app.set(:nodes, @nodes)
+      @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+      app.set(:api, @api)
     end
 
     it 'reloads the list of nodes' do
-      @nodes.expects(:load).with
+      @api.expects(:reload_source).with
 
       get '/reload.json'
+
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal ['reloaded list of nodes']
+    end
+
+    it 'reloads all nodes when a node is given' do
+      @api.expects(:reload_source).with
+
+      get '/reload.json?node=sw5'
 
       _(last_response.ok?).must_equal true
       _(JSON.parse(last_response.body)).must_equal ['reloaded list of nodes']

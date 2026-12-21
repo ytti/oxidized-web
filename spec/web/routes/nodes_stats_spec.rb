@@ -8,33 +8,24 @@ describe Oxidized::API::WebApp do
   end
 
   before do
-    @nodes = mock('Oxidized::Nodes')
-    app.set(:nodes, @nodes)
+    @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+    app.set(:api, @api)
   end
 
   describe 'get /nodes/stats' do
     it 'shows the statistics of each node in the html view' do
       t = Time.parse('2025-02-05 19:49:00 +0100')
 
-      stats_ok = mock('Oxidized::Node::Stats')
-      stats_ok.stubs(:successes).returns(2)
-      stats_ok.stubs(:failures).returns(1)
-      stats_ok.stubs(:get).returns(
-        { success: [{ end: t, time: 2.0 }, { end: t + 60, time: 4.0 }], no_connection: [{ end: t - 60, time: 1.0 }] }
+      @api.stubs(:node_stats).returns(
+        [
+          { name: 'sw5', group: nil, counter: { success: 2, no_connection: 1 },
+            history: { success: [{ end: t, time: 2.0 }, { end: t + 60, time: 4.0 }],
+                       no_connection: [{ end: t - 60, time: 1.0 }] },
+            mtimes: [] },
+          { name: 'sw6', group: nil, counter: { no_connection: 2 },
+            history: { no_connection: [{ end: t, time: 3.0 }, { end: t, time: 5.0 }] }, mtimes: [] }
+        ]
       )
-      node_ok = mock('Oxidized::Node')
-      node_ok.stubs(:name).returns('sw5')
-      node_ok.stubs(:stats).returns(stats_ok)
-
-      stats_ko = mock('Oxidized::Node::Stats')
-      stats_ko.stubs(:successes).returns(0)
-      stats_ko.stubs(:failures).returns(2)
-      stats_ko.stubs(:get).returns({ no_connection: [{ end: t, time: 3.0 }, { end: t, time: 5.0 }] })
-      node_ko = mock('Oxidized::Node')
-      node_ko.stubs(:name).returns('sw6')
-      node_ko.stubs(:stats).returns(stats_ko)
-
-      @nodes.stubs(:each).multiple_yields([node_ok], [node_ko])
 
       get '/nodes/stats'
 
@@ -53,20 +44,45 @@ describe Oxidized::API::WebApp do
     end
 
     it 'renders the html view for the format text' do
-      stats = mock('Oxidized::Node::Stats')
-      stats.stubs(:successes).returns(0)
-      stats.stubs(:failures).returns(0)
-      stats.stubs(:get).returns({})
-      node = mock('Oxidized::Node')
-      node.stubs(:name).returns('sw5')
-      node.stubs(:stats).returns(stats)
-      @nodes.stubs(:each).multiple_yields([node])
+      @api.stubs(:node_stats).returns([{ name: 'sw5', group: nil, counter: {}, history: {}, mtimes: [] }])
 
       get '/nodes/stats.text'
 
       _(last_response.ok?).must_equal true
       _(last_response.content_type).must_include 'text/html'
       _(last_response.body).must_include 'id="statsTable"'
+    end
+
+    it 'shows the full name of nodes in a group' do
+      @api.stubs(:node_stats).returns(
+        [
+          { name: 'sw5', group: 'site1', counter: {}, history: {}, mtimes: [] },
+          { name: 'sw5', group: 'site2', counter: {}, history: {}, mtimes: [] }
+        ]
+      )
+
+      get '/nodes/stats'
+
+      _(last_response.ok?).must_equal true
+      _(last_response.body).must_include '<td>site1/sw5</td>'
+      _(last_response.body).must_include '<td>site2/sw5</td>'
+    end
+
+    it 'returns the statistics as JSON' do
+      t = Time.utc(2025, 2, 5, 18, 49)
+      @api.stubs(:node_stats).returns(
+        [{ name: 'sw5', group: 'site1', counter: { success: 1 },
+           history: { success: [{ start: t - 2, end: t, time: 2.0 }] }, mtimes: [t] }]
+      )
+
+      get '/nodes/stats.json'
+
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body)).must_equal(
+        { 'site1/sw5' => { 'counter' => { 'success' => 1 },
+                           'history' => { 'success' => [{ 'start' => (t - 2).to_s, 'end' => t.to_s, 'time' => 2.0 }] },
+                           'mtimes' => [t.to_s] } }
+      )
     end
   end
 end

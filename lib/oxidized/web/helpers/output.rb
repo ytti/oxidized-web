@@ -38,6 +38,26 @@ module Oxidized
           utf8.valid_encoding? ? utf8 : convert_to_utf8(text)
         end
 
+        # The optional group of routes like /node/fetch/<group>/<node>, nil if
+        # none is given
+        def splat_group
+          group = params['splat']&.first.to_s
+          group.empty? ? nil : group
+        end
+
+        # Yields the group of a URL for the API. A URL without group gives the
+        # full name of the node: the node without group if it exists, else the
+        # node in any group (AmbiguousNode if the name exists in several groups).
+        def with_url_group(group)
+          return yield group unless group.to_s.empty?
+
+          begin
+            yield nil
+          rescue Oxidized::NodeNotFound
+            yield :any
+          end
+        end
+
         # checks if param ends with .json
         # if so, returns param without ".json" and true
         # if not, returns param and false

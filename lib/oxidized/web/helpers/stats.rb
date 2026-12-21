@@ -5,18 +5,20 @@ module Oxidized
       module Stats
         private
 
-        # Summary of the Oxidized::Node::Stats of a node for the stats page.
+        # Summary of the statistics of a node (as returned by
+        # Oxidized::Extensions::API.node_stats) for the stats page.
         # last_success/last_failure are a Time or 'never'.
         #
         # The counters (successes, failures) count all runs, the history only
         # the last runs per status. A failure is any status but :success
         # (:no_connection, :fail, :timelimit...).
         def node_stats_summary(stats)
-          successes = stats.successes
-          failures = stats.failures
-          history = stats.get || {}
+          counter = stats[:counter] || {}
+          successes = counter.fetch(:success, 0)
+          failures = counter.except(:success).values.sum
+          history = stats[:history] || {}
           success_runs = history[:success] || []
-          failure_runs = history.except(:counter, :success).flat_map do |status, runs|
+          failure_runs = history.except(:success).flat_map do |status, runs|
             runs.map { |run| run.merge(status: status.to_s) }
           end
 

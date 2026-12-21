@@ -24,7 +24,7 @@
         <% @data.sort_by { |e| e[:name] }.each do |node| %>
           <tr>
             <td>
-              <a href="<%= url_for("/node/show/#{url_escape(node[:name])}") %>"><%= node[:name] %></a>
+              <a href="<%= url_for("/node/show/#{url_escape(node[:full_name])}") %>"><%= node[:name] %></a>
             </td>
             <td><%= node[:ip] %></td>
             <td><a href="<%= url_for("/nodes/model/#{url_escape(node[:model])}") %>"><%= node[:model] %></a></td>

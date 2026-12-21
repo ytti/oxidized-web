@@ -23,10 +23,10 @@ module Oxidized
         def assign_mtime_from_versions(node)
           return unless node[:mtime].nil? || node[:mtime] == 'unknown'
 
-          versions = nodes.version(node[:name], node[:group])
-          return unless versions.is_a?(Array) && versions.first.is_a?(Hash) && versions.first[:time]
-
-          node[:mtime] = versions.first[:time]
+          time = api.stored_versions(node[:name], group: node[:group]).first&.dig(:time)
+          node[:mtime] = time if time
+        rescue Oxidized::NodeNotFound, Oxidized::ConfigNotFound, Oxidized::NotSupported
+          nil
         end
       end
     end
