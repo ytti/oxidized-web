@@ -11,16 +11,15 @@ This release needs oxidized >= 1.0.0 (`Oxidized::Extensions::API`).
 - `/node/show/<group>/<node>` shows a node of a group; the node list links to it. `/node/next/<group>/<node>` queues only the node of this group (@robertcheramy)
 
 ### Changed
-- Use the thread-safe extension API of oxidized (`Oxidized::Extensions::API`) instead of its internal node list (@robertcheramy)
-- Dependencies: require Oxidized >= 1.0.0 for its extension API (@robertcheramy)
+- Use the extension API of oxidized (`Oxidized::Extensions::API`) instead of its internal node list (@robertcheramy)
 - The path of a node in a URL is its full name: without a group, the node without group is used, else the node in any group. When the node name only exists in several groups, it returns 400 with an error message, except `/node/next/<node>`, which queues the node in every group. The config search and `mtime_from_versions` read each node in its own group (@robertcheramy)
-- `/node/fetch` returns 404 with "No configuration stored" for a node without a stored configuration, `/node/version/view` returns 404 for an unknown version (the output git used to return the text "version not found" with 200), and requests the output of the node does not support return 501 (@robertcheramy)
+- `/node/fetch` returns 404 with "No configuration stored" for a node without a stored configuration, `/node/version/view` returns 404 for an unknown version (the output git used to return the text "version not found" with 200), and 501 when the output does not support the request (@robertcheramy)
 - `/nodes/stats`: the nodes are listed by their full name (`group/name`), so that nodes with the same name in several groups are all shown. `/nodes/stats.json` returns the counters, the history and the mtimes of each node instead of an unusable object description (@robertcheramy)
 
 ### Deprecated
 
 ### Removed
-- `/reload?node=<node>` no longer reloads a single node: oxidized only reloads the whole node list. The parameter `node` is ignored (@robertcheramy)
+- `/reload?node=<node>` no longer reloads a single node from the source: oxidized only reloads the whole node list. The parameter `node` is ignored (@robertcheramy)
 - `Oxidized::API::Web.parse_legacy_configuration` and `parse_new_configuration`: oxidized converts the deprecated `rest` configuration itself (@robertcheramy)
 
 ### Fixed
