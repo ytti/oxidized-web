@@ -29,8 +29,8 @@ describe Oxidized::API::WebApp do
   end
 
   before do
-    @nodes = mock('Oxidized::Nodes')
-    app.set(:nodes, @nodes)
+    @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+    app.set(:api, @api)
 
     @serialized_node = {
       name: "sw5",
@@ -53,7 +53,7 @@ describe Oxidized::API::WebApp do
       mtime: Time.parse("2025-02-05 19:49:11 +0100")
     }
 
-    @nodes.expects(:show).with("sw5").returns(@serialized_node)
+    @api.expects(:node).with("sw5", group: nil).returns(@serialized_node)
   end
 
   describe "get /node/show/:node" do
@@ -81,9 +81,6 @@ describe Oxidized::API::WebApp do
         _(body).wont_match(/secret_password/)
         _(body).must_match(/&lt;hidden&gt;/)
         _(body.include?(expected_json_body(hide_vars: true))).must_equal true
-
-        # The note data is not changed (deep copy with Marshal)
-        _(@serialized_node[:vars][:enable]).must_equal "secret_enable"
       end
     end
 
@@ -120,9 +117,6 @@ describe Oxidized::API::WebApp do
         _(body).wont_match(/secret_password/)
         _(body).must_match(/&lt;hidden&gt;/)
         _(body.include?(expected_json_body(hide_vars: true))).must_equal true
-
-        # The note data is not changed (deep copy with Marshal)
-        _(@serialized_node[:vars]["enable"]).must_equal "secret_enable"
       end
     end
 

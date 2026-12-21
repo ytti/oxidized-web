@@ -77,13 +77,18 @@ simplecov `~> 1.0`; versions >= 1.3 also drop Ruby 3.2).
 ## Configuration `rest`
 The old syntax `rest: 127.0.0.1:8888/prefix` to configure oxidized-web has been
 replaced by `extensions.oxidized-web` in oxidized-web 0.16.0. The old syntax
-still works, but oxidized logs a warning and ignores `extensions.oxidized-web`
-when `rest` is configured. The new syntax also supports options that are not
-available with `rest`, such as `vhosts` and `hide_node_vars`.
+still works, but oxidized logs a warning. When `extensions.oxidized-web` is
+loaded, oxidized ignores `rest`. The new syntax also supports options that are
+not available with `rest`, such as `vhosts` and `hide_node_vars`.
 
 See [Configuration](configuration.md).
 
+Since oxidized-web needs oxidized >= 1.0.0, `rest` with a port only (e.g.
+`rest: 8888`) listens on `127.0.0.1` (the default of `listen`). Before, it
+listened on all interfaces. To keep listening on all interfaces, migrate to
+`extensions.oxidized-web` with `listen: '[::]'` or `listen: 0.0.0.0`.
+
 oxidized deprecated `rest` in version 0.33.0 and plans to remove it in April
-2027. oxidized-web will drop its support for `rest` (the method
-`parse_legacy_configuration` in `lib/oxidized/web.rb`) after oxidized has
-removed it, and raise its dependency to that oxidized version.
+2027. oxidized converts `rest` into the configuration of
+`extensions.oxidized-web`, so oxidized-web has no code specific to `rest`.
+When oxidized has removed it, remove this section.

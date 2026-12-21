@@ -8,14 +8,14 @@ describe Oxidized::API::WebApp do
   end
 
   before do
-    @nodes = mock('Oxidized::Nodes')
-    app.set(:nodes, @nodes)
+    @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+    app.set(:api, @api)
     app.set(:configuration, { hide_node_vars: [], mtime_from_versions: false })
   end
 
   describe 'layout' do
     it 'renders the head, the view and the footer in one html document' do
-      @nodes.expects(:list).returns([])
+      @api.expects(:nodes).returns([])
 
       get '/nodes'
 
@@ -35,7 +35,7 @@ describe Oxidized::API::WebApp do
     end
 
     it 'prefixes asset and navigation urls with the script name' do
-      @nodes.expects(:list).returns([])
+      @api.expects(:nodes).returns([])
 
       get '/nodes', {}, 'SCRIPT_NAME' => '/oxidized'
 
@@ -56,11 +56,11 @@ describe Oxidized::API::WebApp do
     it 'marks the stats menu entry as active on the stats page only' do
       stats_link = %r{<a(?=[^>]*\bhref="/nodes/stats")(?=[^>]*\bclass="nav-link active")[^>]*>Stats</a>}
 
-      @nodes.expects(:list).returns([])
+      @api.expects(:nodes).returns([])
       get '/nodes'
       _(last_response.body).wont_match stats_link
 
-      @nodes.expects(:each)
+      @api.expects(:node_stats).returns([])
       get '/nodes/stats'
       _(last_response.body).must_match stats_link
     end
@@ -77,7 +77,7 @@ describe Oxidized::API::WebApp do
     it 'marks the admin menu entry as active on the admin page only' do
       admin_link = %r{<a(?=[^>]*\bhref="/admin")(?=[^>]*\bclass="nav-link active")[^>]*>Admin</a>}
 
-      @nodes.expects(:list).returns([])
+      @api.expects(:nodes).returns([])
       get '/nodes'
       _(last_response.body).wont_match admin_link
 

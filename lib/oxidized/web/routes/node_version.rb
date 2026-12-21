@@ -19,12 +19,10 @@ module Oxidized
               @node = node_full
             end
             begin
-              @data = nodes.version @node, @group
-            rescue NodeNotFound
+              @data = stored_versions_of @node, @group
+            rescue Oxidized::NodeNotFound
               halt_node_not_found @node
             end
-            # The git outputs return an error string instead of a list of versions
-            @data = [] unless @data.is_a?(Array)
             out :versions
           end
 
@@ -41,11 +39,12 @@ module Oxidized
             }
 
             begin
-              the_data = nodes.get_version node, @info[:group].empty? ? nil : @info[:group], @info[:oid]
-            rescue NodeNotFound
+              the_data = with_url_group(@info[:group]) do |group|
+                api.stored_config_version node, @info[:oid], group: group
+              end
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node
-            end
-            if the_data.nil?
+            rescue Oxidized::VersionNotFound
               @data = "Version not found: #{@info[:oid]}"
               halt 404, out(:error)
             end
@@ -63,27 +62,21 @@ module Oxidized
                       oid: params[:oid],
                       time: Time.at(params[:epoch].to_i),
                       num: params[:num] }
-            group = nil
-            group = @info[:group] if @info[:group] != ''
+            group = @info[:group]
             begin
-              @versions = nodes.version node, group
-            rescue NodeNotFound
+              @versions = stored_versions_of node, group
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
-            @versions = [] unless @versions.is_a?(Array)
             @base = diff_base_version @versions, @info[:oid], params[:oid2]
             # Without oid2, oxidized diffs against the previous version itself
-            if params[:oid2].nil?
-              @data = nodes.get_diff node, group, @info[:oid], nil
-            elsif @base
-              @data = nodes.get_diff node, group, @info[:oid], @base[:oid]
-            end
-            @stat = %w[null null]
-            if @data != 'no diffs' && !@data.nil?
-              @stat = @data[:stat]
-              @data = @data[:patch]
-            end
-            @data = 'No diff available' if @data.to_s.empty? || @data == 'no diffs'
+            diff = if params[:oid2].nil?
+                     stored_diff_or_nil node, group, @info[:oid], nil
+                   elsif @base
+                     stored_diff_or_nil node, group, @info[:oid], @base[:oid]
+                   end
+            @stat = diff ? diff[:stat] : %w[null null]
+            @data = diff && !diff[:patch].to_s.empty? ? diff[:patch] : 'No diff available'
             @diff = diff_view @data
             out :diffs
           end

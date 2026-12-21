@@ -6,29 +6,39 @@ module Oxidized
         def self.registered(app)
           # URL: /node/fetch/<group>/<node>.json
           # Gets the configuration of a node
-          # <group> is optional. If no group is given, nil will be passed to oxidized
+          # <group> is optional. Without group, the node without group is
+          # used, else the node in any group
           # .json is optional. If given, will return the output in json format
           app.get '/node/fetch/?*?/:node' do
             node, @json = route_parse :node
-            group = params['splat'].first
-            group = nil if group.empty?
+            group = splat_group
             begin
-              @data = nodes.fetch node, group
-            rescue NodeNotFound
+              @data = with_url_group(group) { |g| api.stored_config node, group: g }
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node, :text
+            rescue Oxidized::ConfigNotFound
+              @data = "No configuration stored for #{node}"
+              halt 404, out(:text)
+            rescue Oxidized::AmbiguousNode => e
+              @data = e.message
+              halt 400, out(:text)
+            rescue Oxidized::NotSupported => e
+              @data = e.message
+              halt 501, out(:text)
             end
             out :text
           end
 
-          # URL: /node/fetch/<group>/<node>[.json]
-          # <group> is optional, and not used
+          # URL: /node/next/<group>/<node>[.json]
+          # <group> is optional. Without group, the node without group is
+          # queued, else the node in every group
           # .json is optional. If given, will return 'ok'
           # if not, it redirects to /nodes
           app.get '/node/next/?*?/:node' do
             node, @json = route_parse :node
             begin
-              nodes.next node
-            rescue NodeNotFound
+              with_url_group(splat_group) { |g| api.trigger_backup node, group: g }
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
             redirect url_for('/nodes') unless @json
@@ -50,9 +60,10 @@ module Oxidized
               nil
             end
             halt_bad_request 'Invalid JSON body' unless opt.is_a?(Hash)
+            opt = opt.slice('user', 'email', 'msg', 'from').transform_keys(&:to_sym)
             begin
-              nodes.next node, opt
-            rescue NodeNotFound
+              with_url_group(splat_group) { |g| api.trigger_backup node, group: g, **opt }
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
             redirect url_for('/nodes') unless @json
@@ -60,11 +71,13 @@ module Oxidized
             out
           end
 
-          app.get '/node/show/:node' do
+          # URL: /node/show/<group>/<node>[.json]
+          # <group> is optional
+          app.get '/node/show/?*?/:node' do
             node, @json = route_parse :node
             begin
-              @data = filter_node_vars(nodes.show(node))
-            rescue NodeNotFound
+              @data = filter_node_vars(with_url_group(splat_group) { |g| api.node(node, group: g) })
+            rescue Oxidized::NodeNotFound
               halt_node_not_found node
             end
             out :node

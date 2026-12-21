@@ -2,6 +2,7 @@
 ENV['APP_ENV'] = 'test'
 
 require 'simplecov'
+SimpleCov.command_name 'Minitest'
 SimpleCov.start
 
 require 'minitest/autorun'

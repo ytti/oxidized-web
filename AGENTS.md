@@ -77,6 +77,11 @@ Tests live in `spec/**/*_spec.rb` (minitest + mocha + rack-test) and are run by
 `rake test`. Oxidized objects such as `nodes` are mocked; see existing specs
 under [spec/web/](spec/web/) for the patterns.
 
+Tests must not print log output: when the code under test logs a message,
+catch it with a mocha expectation, e.g.
+`Oxidized::API::WebApp.logger.expects(:warn).with(regexp_matches(/.../))`,
+so `rake test` stays free of warnings and log noise.
+
 ## Deprecations
 
 When deprecating a feature, configuration option or platform:

@@ -1,8 +1,8 @@
 require_relative '../../spec_helper'
 require 'json'
 
-# nodes whose fetch takes some time, to exceed the search timeout
-class SlowConfSearchNodes
+# API whose stored_config takes some time, to exceed the search timeout
+class SlowConfSearchAPI
   attr_reader :fetched
 
   def initialize(names, delay)
@@ -11,11 +11,11 @@ class SlowConfSearchNodes
     @fetched = []
   end
 
-  def list
+  def nodes
     @names.map { |name| { name: name, full_name: name, group: nil } }
   end
 
-  def fetch(name, _group)
+  def stored_config(name, **)
     @fetched << name
     sleep @delay
     "hostname #{name}\n"
@@ -30,12 +30,12 @@ describe Oxidized::API::WebApp do
   end
 
   before do
-    @nodes = mock('Oxidized::Nodes')
-    app.set(:nodes, @nodes)
+    @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+    app.set(:api, @api)
   end
 
   describe 'post /nodes/conf_search' do
-    # @nodes has no expectations, so any config lookup would fail these tests
+    # @api has no expectations, so any config lookup would fail these tests
     it 'shows the search page without results when search_in_conf_textbox is missing' do
       post '/nodes/conf_search'
       _(last_response.ok?).must_equal true
@@ -91,20 +91,20 @@ describe Oxidized::API::WebApp do
       end
 
       it 'aborts the search at the first timeout and returns 400' do
-        @nodes.expects(:list).returns(
+        @api.expects(:nodes).returns(
           [{ name: 'sw1', full_name: 'sw1', group: nil },
            { name: 'sw2', full_name: 'sw2', group: nil }]
         )
-        @nodes.expects(:fetch).with('sw1', nil).returns(@slow_config)
-        @nodes.expects(:fetch).with('sw2', nil).never
+        @api.expects(:stored_config).with('sw1', group: nil).returns(@slow_config)
+        @api.expects(:stored_config).with('sw2', group: nil).never
         post '/nodes/conf_search.json', search_in_conf_textbox: @slow_regexp
         _(last_response.status).must_equal 400
         _(JSON.parse(last_response.body)['error']).must_match(/took too long/)
       end
 
       it 'shows the timeout error in the html view' do
-        @nodes.expects(:list).returns([{ name: 'sw1', full_name: 'sw1', group: nil }])
-        @nodes.expects(:fetch).with('sw1', nil).returns(@slow_config)
+        @api.expects(:nodes).returns([{ name: 'sw1', full_name: 'sw1', group: nil }])
+        @api.expects(:stored_config).with('sw1', group: nil).returns(@slow_config)
         post '/nodes/conf_search', search_in_conf_textbox: @slow_regexp
         _(last_response.status).must_equal 400
         _(last_response.body).must_include 'took too long'
@@ -112,21 +112,21 @@ describe Oxidized::API::WebApp do
     end
 
     it 'returns 200 with matches when regex is valid' do
-      @nodes.expects(:list).returns(
+      @api.expects(:nodes).returns(
         [{ name: 'sw5', full_name: 'sw5', group: nil }]
       )
-      @nodes.expects(:fetch).with('sw5', nil).returns("hostname sw5\n")
+      @api.expects(:stored_config).with('sw5', group: nil).returns("hostname sw5\n")
       post '/nodes/conf_search', search_in_conf_textbox: 'hostname'
       _(last_response.ok?).must_equal true
     end
 
     it 'fetches nodes by their unchanged name and keeps the html format' do
-      @nodes.expects(:list).returns(
+      @api.expects(:nodes).returns(
         [{ name: 'sw1.', full_name: 'sw1.', group: nil },
          { name: 'sw2.json', full_name: 'sw2.json', group: nil }]
       )
-      @nodes.expects(:fetch).with('sw1.', nil).returns("hostname sw1\n")
-      @nodes.expects(:fetch).with('sw2.json', nil).returns("hostname sw2\n")
+      @api.expects(:stored_config).with('sw1.', group: nil).returns("hostname sw1\n")
+      @api.expects(:stored_config).with('sw2.json', group: nil).returns("hostname sw2\n")
       post '/nodes/conf_search', search_in_conf_textbox: 'hostname'
       _(last_response.ok?).must_equal true
       _(last_response.content_type).must_match %r{\Atext/html}
@@ -136,12 +136,12 @@ describe Oxidized::API::WebApp do
     end
 
     it 'does not match binary configs' do
-      @nodes.expects(:list).returns(
+      @api.expects(:nodes).returns(
         [{ name: 'bin', full_name: 'bin', group: nil },
          { name: 'txt', full_name: 'txt', group: nil }]
       )
-      @nodes.expects(:fetch).with('bin', nil).returns("\xff\x42 binary content\x00".b)
-      @nodes.expects(:fetch).with('txt', nil).returns("description binary\n".b)
+      @api.expects(:stored_config).with('bin', group: nil).returns("\xff\x42 binary content\x00".b)
+      @api.expects(:stored_config).with('txt', group: nil).returns("description binary\n".b)
       # must not match the placeholder 'The text contains binary values...'
       post '/nodes/conf_search.json', search_in_conf_textbox: 'binary'
       _(last_response.ok?).must_equal true
@@ -151,13 +151,12 @@ describe Oxidized::API::WebApp do
     end
 
     it 'skips nodes without config' do
-      @nodes.expects(:list).returns(
+      @api.expects(:nodes).returns(
         [{ name: 'none', full_name: 'none', group: nil },
          { name: 'sw5', full_name: 'sw5', group: nil }]
       )
-      # output file returns nil when the config file does not exist
-      @nodes.expects(:fetch).with('none', nil).returns(nil)
-      @nodes.expects(:fetch).with('sw5', nil).returns("hostname sw5\n")
+      @api.expects(:stored_config).with('none', group: nil).raises(Oxidized::ConfigNotFound, 'no configuration')
+      @api.expects(:stored_config).with('sw5', group: nil).returns("hostname sw5\n")
       post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
       _(last_response.ok?).must_equal true
       _(JSON.parse(last_response.body).map { |r| r.slice('node', 'full_name') }).must_equal [
@@ -165,20 +164,45 @@ describe Oxidized::API::WebApp do
       ]
     end
 
+    it 'fetches the config of each node in its own group, nil for no group' do
+      @api.expects(:nodes).returns(
+        [{ name: 'sw5', full_name: 'sw5', group: nil },
+         { name: 'sw5', full_name: 'site1/sw5', group: 'site1' }]
+      )
+      @api.expects(:stored_config).with('sw5', group: nil).returns("hostname sw5\n")
+      @api.expects(:stored_config).with('sw5', group: 'site1').returns("hostname sw5\n")
+      post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body).map { |r| r['full_name'] }).must_equal ['sw5', 'site1/sw5']
+    end
+
+    it 'skips nodes whose output does not support fetch' do
+      @api.expects(:nodes).returns(
+        [{ name: 'http', full_name: 'web/http', group: 'web' },
+         { name: 'sw5', full_name: 'sw5', group: nil }]
+      )
+      @api.expects(:stored_config).with('http', group: 'web')
+          .raises(Oxidized::NotSupported, 'output Oxidized::Output::Http does not support fetch')
+      @api.expects(:stored_config).with('sw5', group: nil).returns("hostname sw5\n")
+      post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
+      _(last_response.ok?).must_equal true
+      _(JSON.parse(last_response.body).map { |r| r['node'] }).must_equal ['sw5']
+    end
+
     describe 'with non-ASCII characters' do
       # Output modules (e.g. git/rugged) return the config as ASCII-8BIT
       before do
-        @nodes.expects(:list).returns(
+        @api.expects(:nodes).returns(
           [{ name: 'utf8', full_name: 'utf8', group: nil },
            { name: 'latin1', full_name: 'latin1', group: nil },
            { name: 'ascii', full_name: 'ascii', group: nil }]
         )
-        @nodes.expects(:fetch).with('utf8', nil)
-              .returns("hostname utf8\ndescription Bod\xC3\xB8 \xC3\xA5\n".b)
-        @nodes.expects(:fetch).with('latin1', nil)
-              .returns("hostname latin1\ndescription Bod\xF8 \xE5\n".b)
-        @nodes.expects(:fetch).with('ascii', nil)
-              .returns("hostname ascii\ndescription Bodo a\n".b)
+        @api.expects(:stored_config).with('utf8', group: nil)
+            .returns("hostname utf8\ndescription Bod\xC3\xB8 \xC3\xA5\n".b)
+        @api.expects(:stored_config).with('latin1', group: nil)
+            .returns("hostname latin1\ndescription Bod\xF8 \xE5\n".b)
+        @api.expects(:stored_config).with('ascii', group: nil)
+            .returns("hostname ascii\ndescription Bodo a\n".b)
       end
 
       it 'finds UTF-8 and Latin1 encoded configs' do
@@ -203,7 +227,7 @@ describe Oxidized::API::WebApp do
 
     describe 'with matching snippets' do
       before do
-        @nodes.stubs(:list).returns(
+        @api.stubs(:nodes).returns(
           [{ name: 'sw4', full_name: 'sw4', group: nil },
            { name: 'sw5', full_name: 'sw5', group: nil }]
         )
@@ -225,8 +249,8 @@ describe Oxidized::API::WebApp do
           '  description secondary policy',
           '}'
         ].join("\n")
-        @nodes.stubs(:fetch).returns('no match here')
-        @nodes.stubs(:fetch).with('sw4', nil).returns(config)
+        @api.stubs(:stored_config).returns('no match here')
+        @api.stubs(:stored_config).with('sw4', group: nil).returns(config)
       end
 
       it 'lists only nodes whose configuration matches' do
@@ -329,7 +353,7 @@ describe Oxidized::API::WebApp do
       end
 
       it 'shows the snippets verbatim in a pre block' do
-        @nodes.stubs(:fetch).with('sw5', nil).returns("a\ndescription <uplink> & core\nb\n")
+        @api.stubs(:stored_config).with('sw5', group: nil).returns("a\ndescription <uplink> & core\nb\n")
         post '/nodes/conf_search', search_in_conf_textbox: 'uplink'
 
         _(last_response.ok?).must_equal true
@@ -339,8 +363,8 @@ describe Oxidized::API::WebApp do
       end
 
       it 'html-escapes the config in the snippets' do
-        @nodes.stubs(:fetch).with('sw5', nil)
-              .returns("banner <script>alert(1)</script>\nsnmp community a&amp;b\n")
+        @api.stubs(:stored_config).with('sw5', group: nil)
+            .returns("banner <script>alert(1)</script>\nsnmp community a&amp;b\n")
         post '/nodes/conf_search', search_in_conf_textbox: 'script|community'
 
         _(last_response.ok?).must_equal true
@@ -432,14 +456,14 @@ describe Oxidized::API::WebApp do
 
     describe 'with more snippets than the per-node limit' do
       before do
-        @nodes.stubs(:list).returns(
+        @api.stubs(:nodes).returns(
           [{ name: 'sw4', full_name: 'sw4', group: nil },
            { name: 'sw5', full_name: 'core/sw5', group: 'core' }]
         )
         # 8 matches, each far enough apart to give its own snippet
         config = (1..8).flat_map { |i| ["vlan #{i}", 'x', 'x', 'x', 'x', 'x'] }.join("\n")
-        @nodes.stubs(:fetch).with('sw4', nil).returns(config)
-        @nodes.stubs(:fetch).with('sw5', 'core').returns(config)
+        @api.stubs(:stored_config).with('sw4', group: nil).returns(config)
+        @api.stubs(:stored_config).with('sw5', group: 'core').returns(config)
       end
 
       def search(**extra)
@@ -541,11 +565,11 @@ describe Oxidized::API::WebApp do
 
     describe 'with more matches than collected per config' do
       before do
-        @nodes.stubs(:list).returns([{ name: 'sw1', full_name: 'sw1', group: nil }])
+        @api.stubs(:nodes).returns([{ name: 'sw1', full_name: 'sw1', group: nil }])
       end
 
       it 'stops after 100 matches of a zero-width pattern' do
-        @nodes.stubs(:fetch).with('sw1', nil).returns('a' * 10_000)
+        @api.stubs(:stored_config).with('sw1', group: nil).returns('a' * 10_000)
         # "x*" matches the empty string at every position: 10001 matches
         post '/nodes/conf_search.json', search_in_conf_textbox: 'x*'
 
@@ -558,7 +582,7 @@ describe Oxidized::API::WebApp do
       it 'uses only the first 100 matches for the snippets' do
         # one match every 6 lines gives one snippet per match
         config = (1..150).flat_map { |i| ["vlan #{i}", 'x', 'x', 'x', 'x', 'x'] }.join("\n")
-        @nodes.stubs(:fetch).with('sw1', nil).returns(config)
+        @api.stubs(:stored_config).with('sw1', group: nil).returns(config)
         post '/nodes/conf_search.json', search_in_conf_textbox: 'vlan', search_node: 'sw1'
 
         result = JSON.parse(last_response.body)
@@ -569,14 +593,14 @@ describe Oxidized::API::WebApp do
       end
 
       it 'is not truncated with exactly 100 matches' do
-        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 100)
+        @api.stubs(:stored_config).with('sw1', group: nil).returns("vlan\n" * 100)
         post '/nodes/conf_search.json', search_in_conf_textbox: 'vlan'
 
         _(JSON.parse(last_response.body)[0]['truncated']).must_equal false
       end
 
       it 'tells that the search stopped in the html view' do
-        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 101)
+        @api.stubs(:stored_config).with('sw1', group: nil).returns("vlan\n" * 101)
         post '/nodes/conf_search', search_in_conf_textbox: 'vlan'
 
         _(last_response.ok?).must_equal true
@@ -584,7 +608,7 @@ describe Oxidized::API::WebApp do
       end
 
       it 'does not tell that the search stopped without truncation' do
-        @nodes.stubs(:fetch).with('sw1', nil).returns("vlan\n" * 100)
+        @api.stubs(:stored_config).with('sw1', group: nil).returns("vlan\n" * 100)
         post '/nodes/conf_search', search_in_conf_textbox: 'vlan'
 
         _(last_response.body).wont_include 'The search stopped'
@@ -601,8 +625,8 @@ describe Oxidized::API::WebApp do
       end
 
       it 'aborts the whole search when it takes too long and returns 400' do
-        slow_nodes = SlowConfSearchNodes.new(%w[sw1 sw2], 0.1)
-        app.set(:nodes, slow_nodes)
+        slow_nodes = SlowConfSearchAPI.new(%w[sw1 sw2], 0.1)
+        app.set(:api, slow_nodes)
         app.set(:conf_search_timeout, 0.05)
         post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
 
@@ -612,7 +636,7 @@ describe Oxidized::API::WebApp do
       end
 
       it 'shows the search timeout in the html view' do
-        app.set(:nodes, SlowConfSearchNodes.new(%w[sw1 sw2], 0.1))
+        app.set(:api, SlowConfSearchAPI.new(%w[sw1 sw2], 0.1))
         app.set(:conf_search_timeout, 0.05)
         post '/nodes/conf_search', search_in_conf_textbox: 'hostname'
 
@@ -621,7 +645,7 @@ describe Oxidized::API::WebApp do
       end
 
       it 'searches all nodes within the timeout' do
-        app.set(:nodes, SlowConfSearchNodes.new(%w[sw1 sw2], 0))
+        app.set(:api, SlowConfSearchAPI.new(%w[sw1 sw2], 0))
         post '/nodes/conf_search.json', search_in_conf_textbox: 'hostname'
 
         _(last_response.ok?).must_equal true

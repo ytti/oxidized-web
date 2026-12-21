@@ -37,6 +37,8 @@ module Oxidized
       # Timeout in seconds for the whole config search. It is checked between
       # the matches, so it cannot interrupt a single slow regexp match.
       set :conf_search_timeout, 30
+      # The thread-safe API of oxidized, replaced by a mock in the specs
+      set :api, proc { Oxidized::Extensions::API }
 
       get '/' do
         redirect url_for('/nodes')
@@ -51,13 +53,28 @@ module Oxidized
       end
 
       get '/reload.?:format?' do
-        node = params[:node]
-        node ? (nodes.load node) : nodes.load
-        @data = node ? "reloaded #{node}" : 'reloaded list of nodes'
+        logger.warn '/reload: the parameter node is ignored, the whole list of nodes is reloaded' if params[:node]
+        api.reload_source
+        @data = 'reloaded list of nodes'
         out
       end
 
       register Routes::Nodes, Routes::Node, Routes::NodeVersion
+
+      # The node name exists in several groups and no group was given
+      error Oxidized::AmbiguousNode do
+        @data = env['sinatra.error'].message
+        status 400
+        out(:error)
+      end
+
+      # The output of the node does not support the request (e.g. versions
+      # with the output file)
+      error Oxidized::NotSupported do
+        @data = env['sinatra.error'].message
+        status 501
+        out(:error)
+      end
 
       error do
         boom = env['sinatra.error']
@@ -76,20 +93,17 @@ module Oxidized
 
       private
 
-      def nodes
-        settings.nodes
+      def api
+        settings.api
       end
 
-      def filter_node_vars(serialized_node)
-        # Make a deep copy of the data, so we do not impact oxidized
-        data = Marshal.load(Marshal.dump(serialized_node))
-        data[:vars] = hidden_node_vars(data[:vars])
-        data
+      def filter_node_vars(node)
+        node[:vars] = hidden_node_vars(node[:vars])
+        node
       end
 
       # Copy of +vars+ with the vars of the setting hide_node_vars replaced by
-      # '<hidden>'. Returns a new hash, as +vars+ may belong to the node in oxidized,
-      # or nil when +vars+ is not a hash.
+      # '<hidden>', or nil when +vars+ is not a hash.
       def hidden_node_vars(vars)
         return unless vars.is_a?(Hash)
 

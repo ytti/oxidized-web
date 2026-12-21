@@ -8,13 +8,9 @@ describe Oxidized::API::WebApp do
     @t = Time.parse('2025-02-05 19:49:00 +0100')
   end
 
-  # history: runs per status, as returned by Oxidized::Node::Stats#get
+  # history: runs per status, as returned by Oxidized::Extensions::API.node_stats
   def node_stats(successes:, failures:, history: {})
-    stats = mock('Oxidized::Node::Stats')
-    stats.stubs(:successes).returns(successes)
-    stats.stubs(:failures).returns(failures)
-    stats.stubs(:get).with.returns({ counter: { success: successes } }.merge(history))
-    stats
+    { name: 'sw1', group: nil, counter: { success: successes, fail: failures }, history: history, mtimes: [] }
   end
 
   def summary(stats)
@@ -115,15 +111,20 @@ describe Oxidized::API::WebApp do
     end
 
     it 'handles a node that has not run yet' do
-      stats = mock('Oxidized::Node::Stats')
-      stats.stubs(:successes).returns(0)
-      stats.stubs(:failures).returns(0)
-      stats.stubs(:get).returns(nil)
+      stats = { name: 'sw1', group: nil, counter: {}, history: {}, mtimes: [nil] }
 
       _(summary(stats)).must_equal(
         { total_runs: 0, failures: 0, failure_rate: 0.0, avg_time: 0, status: 'never',
           last_success: 'never', last_failure: 'never', row_class: '' }
       )
+    end
+
+    it 'sums the counters of all failure statuses' do
+      stats = { counter: { success: 1, no_connection: 2, fail: 3 }, history: {} }
+
+      result = summary(stats)
+      _(result[:total_runs]).must_equal 6
+      _(result[:failures]).must_equal 5
     end
 
     it 'works with the Oxidized::Node::Stats of oxidized' do
@@ -134,15 +135,15 @@ describe Oxidized::API::WebApp do
 
       stats = Oxidized::Node::Stats.new
       6.times { |i| stats.add(job.new(:success, @t, @t + i, i.to_f)) }
-      stats.add(job.new(:fail, @t, @t + 3.5, 8.0))
+      stats.add(job.new(:fail, @t, @t + 3.5, 6.0))
 
-      result = summary(stats)
+      result = summary(stats.to_h)
       _(result[:total_runs]).must_equal 7
       _(result[:failures]).must_equal 1
       _(result[:last_success]).must_equal @t + 5
       _(result[:last_failure]).must_equal @t + 3.5
       _(result[:status]).must_equal 'success'
-      # average of the last success runs in the history (3, 4 and 5 s) and the failure run (8 s)
+      # average of the last success runs in the history (4 and 5 s) and the failure run (6 s)
       _(result[:avg_time]).must_equal 5.0
     end
   end

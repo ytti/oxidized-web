@@ -9,17 +9,19 @@ describe Oxidized::API::WebApp do
   end
 
   before do
-    @nodes = mock('Oxidized::Nodes')
-    @nodes.expects(:list).returns(
-      [{ name: 'sw4', ip: '10.10.10.10', model: 'ios', time: 'time', mtime: 'mtime' },
-       { name: 'sw5', ip: '10.10.10.5',  model: 'ios', time: 'time', mtime: 'mtime' },
-       { name: 'sw6', ip: '10.10.10.6',  model: 'ios', time: 'time', mtime: 'mtime' },
-       { name: 'sw7', ip: '10.10.10.7',  model: 'ios', time: 'time', mtime: 'mtime', group: 'group1' },
-       { name: 'sw8', ip: '10.10.10.8',  model: 'aos', time: 'time', mtime: 'mtime', group: 'group1' },
-       { name: 'sw9', ip: '10.10.10.9',  model: 'aos', time: 'time', mtime: 'mtime', group: 'gr/oup1',
+    @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+    @api.expects(:nodes).returns(
+      [{ name: 'sw4', full_name: 'sw4', ip: '10.10.10.10', model: 'ios', time: 'time', mtime: 'mtime' },
+       { name: 'sw5', full_name: 'sw5', ip: '10.10.10.5', model: 'ios', time: 'time', mtime: 'mtime' },
+       { name: 'sw6', full_name: 'sw6', ip: '10.10.10.6', model: 'ios', time: 'time', mtime: 'mtime' },
+       { name: 'sw7', full_name: 'group1/sw7', ip: '10.10.10.7', model: 'ios', time: 'time', mtime: 'mtime',
+         group: 'group1' },
+       { name: 'sw8', full_name: 'group1/sw8', ip: '10.10.10.8', model: 'aos', time: 'time', mtime: 'mtime',
+         group: 'group1' },
+       { name: 'sw9', ip: '10.10.10.9', model: 'aos', time: 'time', mtime: 'mtime', group: 'gr/oup1',
          full_name: 'gr/oup1/sw9' }]
     )
-    app.set(:nodes, @nodes)
+    app.set(:api, @api)
     app.set(:configuration, { hide_node_vars: [], mtime_from_versions: false })
   end
 
@@ -37,7 +39,9 @@ describe Oxidized::API::WebApp do
 
       _(last_response.ok?).must_equal true
       body = last_response.body
-      _(body.scan(%r{<a href="/node/show/([^"]*)">\1</a>}).flatten).must_equal %w[sw4 sw5 sw6 sw7 sw8 sw9]
+      _(body.scan(%r{<a href="/node/show/([^"]*)">([^<]*)</a>})).must_equal(
+        [%w[sw4 sw4], %w[sw5 sw5], %w[sw6 sw6], %w[group1/sw7 sw7], %w[group1/sw8 sw8], %w[gr/oup1/sw9 sw9]]
+      )
       _(body).must_include '<td>10.10.10.9</td>'
       _(body).must_include '<a href="/nodes/model/aos">aos</a>'
       _(body).must_include '<a href="/nodes/group/default">default</a>'
@@ -100,12 +104,12 @@ describe Oxidized::API::WebApp do
   describe 'hide_node_vars in the node lists' do
     before do
       @vars = { enable: 'secret_enable', password: 'secret_password', location: 'dc1' }
-      @nodes = mock('Oxidized::Nodes')
-      @nodes.expects(:list).returns(
+      @api = mock('Oxidized::Extensions::API').responds_like(Oxidized::Extensions::API)
+      @api.expects(:nodes).returns(
         [{ name: 'sw1', full_name: 'group1/sw1', model: 'ios', group: 'group1', vars: @vars },
          { name: 'sw2', full_name: 'sw2', model: 'ios', vars: nil }]
       )
-      app.set(:nodes, @nodes)
+      app.set(:api, @api)
       app.set(:configuration, { hide_node_vars: %i[enable password], mtime_from_versions: false })
     end
 
