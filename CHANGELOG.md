@@ -11,6 +11,7 @@ This release needs oxidized >= 1.0.0 (`Oxidized::Extensions::API`).
 - `/node/show/<group>/<node>` shows a node of a group; the node list links to it. `/node/next/<group>/<node>` queues only the node of this group (@robertcheramy)
 
 ### Changed
+- The theme defaults to the system appearance; the theme button cycles between auto, light and dark.
 - Use the extension API of oxidized (`Oxidized::Extensions::API`) instead of its internal node list (@robertcheramy)
 - The path of a node in a URL is its full name: without a group, the node without group is used, else the node in any group. When the node name only exists in several groups, it returns 400 with an error message, except `/node/next/<node>`, which then queues the node in every group. The config search and `mtime_from_versions` read each node in its own group (@robertcheramy)
 - The deprecated configuration `rest` with a port only (e.g. `rest: 8888`) listens on `127.0.0.1` instead of all interfaces. To listen on all interfaces, migrate to `extensions.oxidized-web` with `listen: '[::]'` or `listen: 0.0.0.0` (@robertcheramy)
