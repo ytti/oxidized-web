@@ -53,7 +53,7 @@ Gem::Specification.new do |s|
   # Rubocop introduces new rules in minor versions, so we limit automatic
   # updates to patches
   s.add_development_dependency 'rubocop',              '~> 1.93.0'
-  s.add_development_dependency 'rubocop-minitest',     '~> 0.41.0'
+  s.add_development_dependency 'rubocop-minitest',     '~> 0.42.0'
   s.add_development_dependency 'rubocop-rails',        '~> 2.38.0'
   s.add_development_dependency 'rubocop-rake',         '~> 0.7.1'
   # simplecov >= 1.0 needs Ruby >= 3.2 (>= 1.3 needs Ruby >= 3.3). Allow 0.22 so
